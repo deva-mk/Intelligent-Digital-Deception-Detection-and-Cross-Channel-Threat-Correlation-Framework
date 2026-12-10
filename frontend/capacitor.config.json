@@ -1,0 +1,19 @@
+{
+  "appId": "com.scamnex.app",
+  "appName": "SCAMNEX",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#07111f",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "backgroundColor": "#07111f",
+      "style": "LIGHT"
+    }
+  }
+}

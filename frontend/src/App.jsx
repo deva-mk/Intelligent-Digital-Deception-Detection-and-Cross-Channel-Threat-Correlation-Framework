@@ -1,0 +1,181 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Activity, Bell, ChevronLeft, ChevronRight, CircleHelp, Clock3, Database,
+  FileText, Fingerprint, Gauge, GitBranch, Globe2, History, LayoutDashboard,
+  LockKeyhole, LogOut, Menu, Network, Search, Settings, ShieldAlert,
+  ShieldCheck, UserRound, Users, X
+} from 'lucide-react'
+import api from './services/api'
+import { LoginPage, Dashboard, AnalysisWorkspace, HistoryPage, CampaignPage,
+  GraphPage, TimelinePage, BrandsPage, SourcesPage, ReportsPage, ReviewPage,
+  SettingsPage, GenericPage, OrganizationPage, ResearchEvaluationPage } from './pages'
+
+const navItems = [
+  ['Dashboard', '/dashboard', LayoutDashboard],
+  ['Threat Analysis', '/analysis', ShieldAlert],
+  ['URL Intelligence', '/url-intelligence', Globe2],
+  ['Message Intelligence', '/message-intelligence', Fingerprint],
+  ['Brand Impersonation', '/brands', Users],
+  ['Campaign Intelligence', '/campaigns', Activity],
+  ['Relationship Graph', '/graph', Network],
+  ['Temporal Timeline', '/timeline', Clock3],
+  ['Investigation History', '/history', History],
+  ['Threat Sources', '/sources', Database],
+  ['Evidence & Reports', '/reports', FileText],
+  ['Analyst Review', '/review', CircleHelp],
+  ['Organization', '/organization', Users, true],
+  ['Model Evaluation', '/research', Activity, true],
+  ['Settings', '/settings', Settings],
+]
+
+function Shell({ children }) {
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const user = JSON.parse(localStorage.getItem('scamnex_user') || '{}')
+  const trackPointer = (event) => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`)
+    event.currentTarget.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`)
+  }
+  const logout = () => {
+    localStorage.removeItem('scamnex_token')
+    localStorage.removeItem('scamnex_user')
+    navigate('/login')
+  }
+  return (
+    <div className={`app-shell ${collapsed ? 'collapsed' : ''}`}>
+      <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
+        <div className="brand">
+          <div className="brand-mark"><ShieldCheck size={21} /></div>
+          <div className="brand-copy"><strong>SCAMNEX</strong><span>Threat Intelligence</span></div>
+          <button className="sidebar-close" onClick={() => setMobileOpen(false)}><X size={18} /></button>
+        </div>
+        <nav>
+          {navItems.filter(([, , , adminOnly]) => !adminOnly || user.role === 'org_admin').map(([label, to, Icon]) => (
+            <NavLink key={to} to={to} onClick={() => setMobileOpen(false)} className={({isActive}) => isActive ? 'active' : ''}>
+              <Icon size={18} /><span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <button className="collapse-btn" onClick={() => setCollapsed(v => !v)}>
+          {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+        </button>
+      </aside>
+      <main>
+        <header className="topbar">
+          <button className="mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
+          <div className="search-box"><Search size={16} /><input id="global-search" placeholder="Search indicators, investigations..." /></div>
+          <div className="top-actions">
+            <button title="Notifications" className="icon-btn"><Bell size={18} /><span className="notify-dot" /></button>
+            <div className="profile">
+              <div className="avatar">{(user.name || 'A').charAt(0).toUpperCase()}</div>
+              <div><strong>{user.name || 'Analyst'}</strong><span>{user.role || 'Security Analyst'}</span></div>
+              <button className="logout" onClick={logout} title="Logout"><LogOut size={16} /></button>
+            </div>
+          </div>
+        </header>
+        <div key={pathname} className="content page-transition" onPointerMove={trackPointer}>{children}</div>
+      </main>
+    </div>
+  )
+}
+
+function Protected({ children }) {
+  const token = localStorage.getItem('scamnex_token')
+  return token ? <Shell><MotionStage>{children}</MotionStage></Shell> : <Navigate to="/login" replace />
+}
+
+function MotionStage({ children }) {
+  const stage = useRef(null)
+  useEffect(() => {
+    const root = stage.current
+    if (!root) return undefined
+
+    const reveal = 'main .content .page-head, main .content .metric-card, main .content .panel, main .content .campaign-card, main .content .brand-card, main .content .source-card, main .content .setting-card, main .content .result-body, main .content .form-error, main .content .campaign-note, main .content .drift-alert, main .content .performance-monitor, main .content .invite-code, main .content .review-evidence, main .content .table-wrap tbody tr'
+    if (!('IntersectionObserver' in window) || !('MutationObserver' in window)) {
+      root.querySelectorAll(reveal).forEach(element => element.classList.add('is-visible'))
+      return undefined
+    }
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.08, rootMargin: '0px 0px -5% 0px' })
+    const observed = new WeakSet()
+
+    const observeElements = () => {
+      root.querySelectorAll(reveal).forEach((element, index) => {
+        if (!element.dataset.motionReady) {
+          element.dataset.motionReady = 'true'
+          element.classList.add('motion-in')
+          element.style.setProperty('--reveal-delay', `${Math.min(index % 5, 4) * 70}ms`)
+        }
+        if (!observed.has(element)) {
+          observed.add(element)
+          observer.observe(element)
+        }
+      })
+    }
+
+    observeElements()
+    const mutations = new MutationObserver(observeElements)
+    mutations.observe(root, { childList: true, subtree: true })
+    return () => {
+      mutations.disconnect()
+      observer.disconnect()
+    }
+  }, [])
+
+  return <div ref={stage} className="motion-stage">{children}</div>
+}
+
+export default function App() {
+  const animateAction = event => {
+    if (!(event.target instanceof Element)) return
+    const target = event.target.closest('button:not(:disabled), a, select, [role="button"], .image-upload')
+    if (!target || target.getAttribute('aria-disabled') === 'true') return
+
+    const bounds = target.getBoundingClientRect()
+    target.style.setProperty('--ripple-x', `${event.clientX - bounds.left}px`)
+    target.style.setProperty('--ripple-y', `${event.clientY - bounds.top}px`)
+    target.classList.remove('action-ripple')
+    void target.offsetWidth
+    target.classList.add('action-ripple')
+    target.addEventListener('animationend', animationEvent => {
+      if (animationEvent.target === target && animationEvent.animationName === 'action-ripple') {
+        target.classList.remove('action-ripple')
+      }
+    }, { once: true })
+  }
+
+  return (
+    <div className="global-interactions" onClickCapture={animateAction}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
+        <Route path="/analysis" element={<Protected><AnalysisWorkspace /></Protected>} />
+        <Route path="/url-intelligence" element={<Protected><AnalysisWorkspace defaultType="url" /></Protected>} />
+        <Route path="/message-intelligence" element={<Protected><AnalysisWorkspace defaultType="message" /></Protected>} />
+        <Route path="/brands" element={<Protected><BrandsPage /></Protected>} />
+        <Route path="/campaigns" element={<Protected><CampaignPage /></Protected>} />
+        <Route path="/graph" element={<Protected><GraphPage /></Protected>} />
+        <Route path="/timeline" element={<Protected><TimelinePage /></Protected>} />
+        <Route path="/history" element={<Protected><HistoryPage /></Protected>} />
+        <Route path="/sources" element={<Protected><SourcesPage /></Protected>} />
+        <Route path="/reports" element={<Protected><ReportsPage /></Protected>} />
+        <Route path="/review" element={<Protected><ReviewPage /></Protected>} />
+        <Route path="/organization" element={<Protected><OrganizationPage /></Protected>} />
+        <Route path="/research" element={<Protected><ResearchEvaluationPage /></Protected>} />
+        <Route path="/settings" element={<Protected><SettingsPage /></Protected>} />
+        <Route path="*" element={<Protected><GenericPage /></Protected>} />
+      </Routes>
+    </div>
+  )
+}
