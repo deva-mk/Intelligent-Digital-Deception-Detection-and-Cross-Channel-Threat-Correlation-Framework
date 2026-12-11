@@ -27,7 +27,13 @@ def initialize_schema(target_engine=None):
     Base.metadata.create_all(bind=target_engine)
     additions = {
         "users": {"organization_id": "INTEGER"},
-        "analyses": {"organization_id": "INTEGER"},
+        "analyses": {
+            "organization_id": "INTEGER",
+            "risk_score": "INTEGER DEFAULT 0",
+            "threat_probability": "FLOAT DEFAULT 0.0",
+            "explanation": "TEXT DEFAULT ''",
+            "contributing_indicators": "TEXT DEFAULT '[]'",
+        },
         "campaigns": {"organization_id": "INTEGER"},
         "evidence_records": {
             "evidence_id": "VARCHAR(80)",

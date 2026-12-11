@@ -31,7 +31,7 @@ function installContentSecurityPolicy() {
           "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; " +
           "worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; " +
           "img-src 'self' data: blob:; font-src 'self' data:; " +
-          "connect-src 'self' https: http://127.0.0.1:8001 http://10.0.2.2:8001; " +
+          "connect-src 'self' https: http://127.0.0.1:8000 http://localhost:8000 http://127.0.0.1:8001 http://localhost:8001 http://10.0.2.2:8001; " +
           "object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
         ],
       },

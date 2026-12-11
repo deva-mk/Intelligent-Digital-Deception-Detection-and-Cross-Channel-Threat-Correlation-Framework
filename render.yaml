@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: scamnex-api
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r backend/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SCAMNEX_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: DATABASE_URL
+        value: sqlite:///./scamnex.db
+      - key: CORS_ORIGINS
+        sync: false
+      - key: URLHAUS_API_URL
+        value: https://urlhaus-api.abuse.ch/v1
+      - key: PHISHTANK_API_KEY
+        sync: false

@@ -2,14 +2,16 @@ import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity, Bell, ChevronLeft, ChevronRight, CircleHelp, Clock3, Database,
-  FileText, Fingerprint, Gauge, GitBranch, Globe2, History, LayoutDashboard,
-  LockKeyhole, LogOut, Menu, Network, Search, Settings, ShieldAlert,
-  ShieldCheck, UserRound, Users, X
+  FileText, Fingerprint, Globe2, History, LayoutDashboard,
+  LogOut, Menu, Network, Search, Settings, ShieldAlert,
+  ShieldCheck, Users, X
 } from 'lucide-react'
 import api from './services/api'
-import { LoginPage, Dashboard, AnalysisWorkspace, HistoryPage, CampaignPage,
+import {
+  LoginPage, Dashboard, AnalysisWorkspace, HistoryPage, CampaignPage,
   GraphPage, TimelinePage, BrandsPage, SourcesPage, ReportsPage, ReviewPage,
-  SettingsPage, GenericPage, OrganizationPage, ResearchEvaluationPage } from './pages'
+  SettingsPage, GenericPage, OrganizationPage, ResearchEvaluationPage
+} from './pages'
 
 const navItems = [
   ['Dashboard', '/dashboard', LayoutDashboard],
@@ -32,48 +34,129 @@ const navItems = [
 function Shell({ children }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [notifyOpen, setNotifyOpen] = useState(false)
+  const [notifications, setNotifications] = useState({ pending_reviews: 0, drift_status: 'insufficient_data', items: [] })
+  const notifyRef = useRef(null)
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const user = JSON.parse(localStorage.getItem('scamnex_user') || '{}')
+
+  useEffect(() => {
+    let active = true
+    api.get('/api/notifications')
+      .then(({ data }) => { if (active) setNotifications(data) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [pathname])
+
+  useEffect(() => {
+    const closeOutside = (event) => {
+      if (notifyRef.current && !notifyRef.current.contains(event.target)) {
+        setNotifyOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', closeOutside)
+    return () => document.removeEventListener('mousedown', closeOutside)
+  }, [])
+
   const trackPointer = (event) => {
     const bounds = event.currentTarget.getBoundingClientRect()
     event.currentTarget.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`)
     event.currentTarget.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`)
   }
+
+  const submitSearch = (event) => {
+    event.preventDefault()
+    const query = searchTerm.trim()
+    navigate(query ? `/history?q=${encodeURIComponent(query)}` : '/history')
+  }
+
   const logout = () => {
     localStorage.removeItem('scamnex_token')
     localStorage.removeItem('scamnex_user')
     navigate('/login')
   }
+
+  const hasAlerts = notifications.pending_reviews > 0 || notifications.items?.length > 0 || notifications.drift_status === 'alert'
+
   return (
     <div className={`app-shell ${collapsed ? 'collapsed' : ''}`}>
       <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="brand">
           <div className="brand-mark"><ShieldCheck size={21} /></div>
-          <div className="brand-copy"><strong>SCAMNEX</strong><span>Threat Intelligence</span></div>
-          <button className="sidebar-close" onClick={() => setMobileOpen(false)}><X size={18} /></button>
+          <div className="brand-copy"><strong>SCAMNEX</strong><span>SOC Threat Intel</span></div>
+          <button type="button" className="sidebar-close" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X size={18} /></button>
         </div>
         <nav>
           {navItems.filter(([, , , adminOnly]) => !adminOnly || user.role === 'org_admin').map(([label, to, Icon]) => (
-            <NavLink key={to} to={to} onClick={() => setMobileOpen(false)} className={({isActive}) => isActive ? 'active' : ''}>
+            <NavLink key={to} to={to} onClick={() => setMobileOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>
               <Icon size={18} /><span>{label}</span>
             </NavLink>
           ))}
         </nav>
-        <button className="collapse-btn" onClick={() => setCollapsed(v => !v)}>
+        <button type="button" className="collapse-btn" aria-label="Toggle sidebar" onClick={() => setCollapsed(v => !v)}>
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </aside>
       <main>
         <header className="topbar">
-          <button className="mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
-          <div className="search-box"><Search size={16} /><input id="global-search" placeholder="Search indicators, investigations..." /></div>
+          <button type="button" className="mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
+          <form className="search-box" onSubmit={submitSearch}>
+            <Search size={16} />
+            <input
+              id="global-search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search domains, URLs, verdicts, SCX IDs..."
+              aria-label="Global indicator search"
+            />
+          </form>
           <div className="top-actions">
-            <button title="Notifications" className="icon-btn"><Bell size={18} /><span className="notify-dot" /></button>
+            <div className="notify-wrap" ref={notifyRef}>
+              <button
+                type="button"
+                title="Security alerts"
+                aria-label="Security alerts"
+                className="icon-btn"
+                onClick={() => setNotifyOpen(v => !v)}
+              >
+                <Bell size={18} />
+                {hasAlerts && <span className="notify-dot" />}
+              </button>
+              {notifyOpen && (
+                <div className="notify-popover" role="region" aria-label="Recent alerts">
+                  <div className="notify-head">
+                    <strong>SOC Alerts</strong>
+                    <span>{notifications.pending_reviews || 0} pending review</span>
+                  </div>
+                  {notifications.drift_status === 'alert' && (
+                    <button type="button" className="notify-item warn" onClick={() => { setNotifyOpen(false); navigate('/timeline') }}>
+                      <strong>Feature distribution drift alert</strong>
+                      <small>Inspect 7-day timeline monitoring</small>
+                    </button>
+                  )}
+                  {(notifications.items || []).map(item => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className="notify-item"
+                      onClick={() => { setNotifyOpen(false); navigate(`/history?q=${encodeURIComponent(item.analysis_id)}`) }}
+                    >
+                      <strong>{item.title}</strong>
+                      <small>{item.detail}</small>
+                    </button>
+                  ))}
+                  {!notifications.items?.length && notifications.drift_status !== 'alert' && (
+                    <p className="notify-empty">No high-severity alerts recorded yet.</p>
+                  )}
+                </div>
+              )}
+            </div>
             <div className="profile">
               <div className="avatar">{(user.name || 'A').charAt(0).toUpperCase()}</div>
               <div><strong>{user.name || 'Analyst'}</strong><span>{user.role || 'Security Analyst'}</span></div>
-              <button className="logout" onClick={logout} title="Logout"><LogOut size={16} /></button>
+              <button type="button" className="logout" onClick={logout} title="Logout" aria-label="Logout"><LogOut size={16} /></button>
             </div>
           </div>
         </header>
@@ -106,7 +189,7 @@ function MotionStage({ children }) {
           observer.unobserve(entry.target)
         }
       })
-    }, { threshold: 0.08, rootMargin: '0px 0px -5% 0px' })
+    }, { threshold: 0.05, rootMargin: '0px 0px -2% 0px' })
     const observed = new WeakSet()
 
     const observeElements = () => {
@@ -114,7 +197,7 @@ function MotionStage({ children }) {
         if (!element.dataset.motionReady) {
           element.dataset.motionReady = 'true'
           element.classList.add('motion-in')
-          element.style.setProperty('--reveal-delay', `${Math.min(index % 5, 4) * 70}ms`)
+          element.style.setProperty('--reveal-delay', `${Math.min(index % 5, 4) * 55}ms`)
         }
         if (!observed.has(element)) {
           observed.add(element)

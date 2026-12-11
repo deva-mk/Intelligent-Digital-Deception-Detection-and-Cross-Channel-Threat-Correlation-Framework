@@ -1,50 +1,83 @@
-# SCAMNEX
+# SCAMNEX — Intelligent Digital Deception Detection and Cross-Channel Threat Correlation Framework
 
-SCAMNEX is an evidence-aware cybersecurity application for URL, message, brand and cross-channel scam campaign analysis.
+An AI-powered cybersecurity platform that detects phishing URLs, fraudulent messages, and brand impersonation while correlating cross-channel threats to identify potential scam campaigns through explainable AI and threat intelligence.
 
-## Additional investigation workflows
+## Architecture Overview
 
-- **QR and screenshot evidence:** Select a QR image or a suspicious-site screenshot in the Analysis workspace. QR decoding (`jsqr`) and English screenshot OCR (Tesseract.js) run locally; the image itself is not uploaded or opened. Decoded text and extracted visible text can be analyzed and stored with the existing investigation. If OCR cannot extract text, paste the visible text into the analysis box. SCAMNEX currently does not perform pixel-level logo classification; brand-name similarity and login/payment text are indicators, not proof of impersonation.
-- **Organization isolation:** Each new account gets a private organization and administrator role. Existing pre-upgrade accounts and unassigned legacy incidents are migrated together into a `SCAMNEX Legacy Workspace` to preserve the former shared-workspace access; new accounts do not join it automatically. Admins can issue one-time, 24-hour invitation codes to matching email addresses; analysts in that organization share investigations and campaigns. Existing investigation history is never moved when accepting an invitation. Organization audit records are available to administrators.
-- **Analyst verification:** Reviewers can record confirmed-malicious, confirmed-legitimate, or inconclusive labels, notes, and evidence. These labels are kept separate from automated model training; the application does not retrain on submissions or analyst labels.
-- **Temporal monitoring:** The timeline compares recent organization-scoped URL/message feature distributions. Alerts indicate possible drift and recommend review; they are not claims of model degradation. The research evaluation API computes metrics only from supplied labeled examples and requires unique sample IDs, domain-isolated splits, and timestamps with training data preceding test data.
-- **Safe URL inspection:** Live page fetching is disabled. SCAMNEX does not navigate to submitted URLs. The reserved inspection API applies static HTTPS, port, local-address, allowlist, and denylist checks, and still refuses inspection until network isolation and redirect controls have been independently verified.
-- **Browser extension preparation:** `POST /api/v1/url-analysis` is an authenticated, structured URL-analysis endpoint. It analyzes the supplied URL and returns verdicts/evidence without opening the destination. It is not a browser extension.
+```mermaid
+flowchart LR
+  UI["React + Vite SOC UI\n(Web / Electron / Capacitor Android)"] -->|HTTPS REST + JWT| API["FastAPI Backend\n(Auth, RBAC, Rate Limit, Security Headers)"]
+  API --> URL["URL Intelligence\n(Lexical + IDN + Entropy + Char-TFIDF LR)"]
+  API --> MSG["Message & Tamil-English NLP\n(Word+Char TF-IDF LR + Tanglish Lexicon)"]
+  API --> BRAND["Brand Impersonation\n(Homoglyph + Typosquatting + Subdomain Spoof)"]
+  API --> TI["Threat Intelligence\n(URLhaus + PhishTank + TTL Cache)"]
+  URL & MSG & BRAND & TI --> RISK["Explainable Risk Engine\n(0-100 Score, Threat Prob vs Confidence)"]
+  RISK --> CORR["Cross-Channel Correlation\n(NetworkX Graph: Domains, URLs, IPs, Brands)"]
+  RISK --> PDF["ReportLab PDF Evidence Generator"]
+  CORR --> DB[("SQLite / SQLAlchemy ORM")]
+  API --> DB
+```
 
-### Relevant API endpoints
+## Core Capabilities
 
-- `POST /api/v1/url-analysis` - authenticated URL intelligence response, including evidence provenance.
-- `GET /api/organization/summary`, `GET /api/organization/audit` - organization metrics and admin audit history.
-- `POST /api/organization/invitations` and `POST /api/organization/invitations/accept` - one-time organization enrollment.
-- `PATCH /api/analyses/{id}/review` - analyst review status, verified label, notes, and evidence.
-- `POST /api/brands` and `PUT /api/brands/{id}` - organization-admin managed trusted-brand references (shared platform catalog).
-- `GET /api/temporal/drift` - recent feature-distribution monitoring.
-- `POST /api/research/evaluations` and `GET /api/research/evaluations` - admin-only, persisted research metrics. Each evaluation records a model/version identifier and each `sample_id` must be a SHA-256 fingerprint, preventing duplicate fingerprints without sending raw message text. Comparable evaluations provide time-separated macro-F1 monitoring.
-- `GET /api/safe-url-inspection/status` and `POST /api/safe-url-inspection` - inspection remains disabled.
-
-The API schema is available at `/docs` while the backend is running.
+- **URL Intelligence (`backend/app/services/analysis_engine.py`, `backend/app/ml/url_model.py`):** Safe static URL normalization, Punycode/IDN homograph detection, bare/obfuscated IP detection, Shannon entropy, risky TLD checks, shortener detection, character n-gram TF-IDF + Logistic Regression classification, and external feed cross-referencing. Submitted URLs are never visited or executed.
+- **Phishing & Tamil-English Code-Mixed Detection (`backend/app/ml/text_model.py`):** Supports English, Tamil Unicode (`\u0b80-\u0bff`), Tamil-English code-mixed, and transliterated Tamil (Tanglish) messages while preserving original message text. Combines social-engineering pattern indicators (urgency, OTP/PIN/CVV solicitation, payment/reward lures, authority impersonation) with a `FeatureUnion` (word + character n-gram TF-IDF) + Logistic Regression model trained on `datasets/message_seed.csv`.
+- **Brand Impersonation Detection:** Detects lookalike domains, leetspeak/Cyrillic homoglyphs (`0->o`, `1->l/i`, `3->e`), subdomain spoofing (e.g., `paypal.com.evil.tk`), and mismatched links against configurable trusted brand references (`GET/POST/PUT /api/brands`).
+- **Cross-Channel Threat Correlation (`backend/app/services/correlation.py`):** Connects incidents across URLs, SMS, emails, domains, IP addresses, phones, and impersonated brands using documented shared IOCs and `SequenceMatcher` text similarity (`>= 0.76`). Visualized interactively in Cytoscape.js with node filtering, search, zoom/pan, and unified campaign inspection.
+- **Explainable Risk Scoring:** Separates numeric `risk_score` (`0-100`, Low/Medium/High/Critical), `threat_probability` (likelihood of deception), and `model_confidence` (evidence completeness across ML, feeds, and modules), with structured `contributing_indicators` and explicit `uncertainty` notes.
+- **Threat Intelligence Connectors (`backend/app/services/feed_connector.py`):** Live URLhaus and optional API-keyed PhishTank connectors with JSON schema validation, 5s timeouts, HTTP 429 rate-limit handling, and 15-minute TTL caching. Unavailable or unconfigured feeds are reported transparently.
+- **PDF Evidence Reports (`backend/app/services/report.py`):** Downloadable XML-safe PDF investigation reports with Incident ID, timestamp, risk score, threat probability vs confidence, contributing indicators, provenance table, threat-feed status, cross-channel relationships, analyst reviews, and response recommendations.
+- **Local Image Evidence:** Client-side QR decoding (`jsqr`) and English screenshot OCR (`tesseract.js`) execute locally without uploading image bytes.
+- **Multi-Tenant Organization Isolation & Governance:** Organization-scoped investigations, 24-hour single-use analyst invitations, audit logs, human-in-the-loop analyst verification (`PATCH /api/analyses/{id}/review`), 7-day drift monitoring, and time-separated research model evaluation (`POST /api/research/evaluations`).
 
 ## Prerequisites
 
-- Windows 10/11
-- Python 3.11 or newer
-- Node.js 20 or newer
+- Windows 10/11 (or Linux/macOS for web/backend)
+- Python 3.11+
+- Node.js 20+ and npm
+- For Electron installers: Windows build environment
+- For Android APK builds: Android Studio / Android SDK Platform 37 and **JDK 21**
 
-## Backend setup (PowerShell)
+## Environment Configuration
+
+Copy `backend/.env.example` to `backend/.env`:
+
+```env
+DATABASE_URL=sqlite:///./scamnex.db
+SECRET_KEY=replace-with-a-long-random-secret
+ACCESS_TOKEN_EXPIRE_MINUTES=60
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:5174,https://localhost,scamnex://app
+URLHAUS_API_URL=https://urlhaus-api.abuse.ch/v1
+# Optional keys:
+# URLHAUS_AUTH_KEY=
+# PHISHTANK_API_KEY=
+# SCAMNEX_ENV=development
+```
+
+Frontend build-time variable (optional for local default `http://127.0.0.1:8000`):
+
+```env
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+## Local Setup & Execution (PowerShell)
+
+### 1. Backend API
 
 ```powershell
 cd C:\Users\admin\OneDrive\Desktop\MY_PROJECTS\SCAMNEX\backend
 py -3.11 -m venv venv311
 .\venv311\Scripts\Activate.ps1
-python -m pip install --upgrade pip
+pip install --upgrade pip
 pip install -r requirements.txt
 Copy-Item .env.example .env
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-API documentation: http://127.0.0.1:8000/docs
+- Health check: `http://127.0.0.1:8000/api/health`
+- Interactive Swagger/OpenAPI docs: `http://127.0.0.1:8000/docs`
 
-## Frontend setup (second PowerShell window)
+### 2. Frontend Web App (Second PowerShell Window)
 
 ```powershell
 cd C:\Users\admin\OneDrive\Desktop\MY_PROJECTS\SCAMNEX\frontend
@@ -52,96 +85,70 @@ npm install
 npm run dev
 ```
 
-Open: http://localhost:5173
+- Web UI: `http://localhost:5173`
 
-## Test the API
+## Key API Endpoints
 
-```powershell
-curl.exe http://127.0.0.1:8000/api/health
-```
+- `POST /api/auth/register`, `POST /api/auth/login` — organization workspace registration & JWT authentication
+- `POST /api/analyze`, `POST /api/v1/url-analysis` — threat analysis with explainable risk scoring & correlation
+- `GET /api/dashboard`, `GET /api/notifications` — SOC telemetry, trends, feed status, and alerts
+- `GET /api/analyses`, `GET /api/analyses/{id}`, `PATCH /api/analyses/{id}/review` — search, inspect, and review incidents
+- `GET /api/campaigns`, `GET /api/campaigns/{id}`, `GET /api/graph`, `GET /api/timeline` — cross-channel correlation & temporal drift
+- `GET /api/reports/{id}.pdf` — downloadable PDF evidence report
+- `GET /api/brands`, `POST /api/brands`, `PUT /api/brands/{id}` — trusted brand reference management
+- `GET /api/ml/status`, `GET /api/temporal/drift`, `POST/GET /api/research/evaluations` — ML baseline status and evaluation
+- `GET /api/settings`, `GET /api/safe-url-inspection/status`, `POST /api/safe-url-inspection` — runtime config & safe inspection gate
 
-Run the backend security, evaluation, and drift tests:
+## Testing
+
+### Backend Unit & Integration Tests
 
 ```powershell
 cd C:\Users\admin\OneDrive\Desktop\MY_PROJECTS\SCAMNEX\backend
 .\venv311\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Run browser/API end-to-end flows (the suite starts an isolated SQLite backend and Vite frontend):
+### Frontend Production Build & Playwright E2E Suite
 
 ```powershell
 cd C:\Users\admin\OneDrive\Desktop\MY_PROJECTS\SCAMNEX\frontend
-npx playwright install --with-deps chromium
+npm run build
 npm run test:e2e
 ```
 
-Register through the UI, or:
+## Platform Builds
+
+### Electron Desktop (Windows)
 
 ```powershell
-$body = @{name='Analyst'; email='analyst@local.test'; password='TestPass123'} | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/auth/register -ContentType 'application/json' -Body $body
-```
-
-## Data and model behavior
-
-- SQLite is the default database.
-- Dashboard counts and campaigns come from stored analyses.
-- The TF-IDF/Logistic Regression baseline trains only when `datasets/message_seed.csv` contains enough rows.
-- If the model is unavailable, the API explicitly reports that it is not configured.
-- Threat-feed matches are real connector responses only. No results are fabricated.
-- Submitted URLs are not opened or executed.
-- Browser-side image analysis does not upload image bytes. QR decoding uses the bundled `jsqr` library; English screenshot OCR uses Tesseract.js locally and downloads its OCR worker/model on first use. Neither image nor OCR text is sent to the OCR provider. Brand-name matches are indicators only; logos are not pixel-classified.
-- Organization-owned analyses, campaigns, dashboard data, reports, graph, and timeline queries are scoped to the signed-in user's organization. New organizations start private.
-- Model evaluation is experimental reporting only. Reported values are computed from the submitted test examples; no benchmark or superiority claim is made by default.
-
-## Android application
-
-The existing React/Vite frontend is wrapped with Capacitor; the Android project is in `frontend/android`.
-
-1. Install Android Studio and Android SDK Platform 37/Build Tools as needed. JDK 21 and an Android SDK are required by the current Capacitor/Gradle toolchain.
-2. Start the backend on the host at port 8001 for emulator debug builds.
-3. From `frontend`, run:
-
-```powershell
-npm install
-npm run android:debug
-```
-
-The debug build uses `http://10.0.2.2:8001`, enables cleartext traffic only in the debug manifest, and outputs `frontend\android\app\build\outputs\apk\debug\app-debug.apk`. To open the Android Studio project, use `npm run android:open`.
-
-Release builds require the deployed API's HTTPS URL; no production endpoint is hardcoded:
-
-```powershell
-$env:VITE_API_URL = 'https://<your-api-domain>'
-npm run android:release
-```
-
-This builds the release APK and AAB under `frontend\android\app\build\outputs\apk\release\` and `frontend\android\app\build\outputs\bundle\release\`. They are unsigned until a release signing configuration and key are supplied. Do not distribute unsigned release packages.
-
-## Windows desktop application
-
-Electron loads the built frontend through a restricted `scamnex://app` protocol, with context isolation, sandboxing, Node integration disabled, external navigation denied, and PDF downloads saved via the system dialog.
-
-For local development/testing against a backend on port 8001:
-
-```powershell
-npm run desktop:start
-npm run desktop:make:local
-```
-
-For a distributable installer, configure the production API URL first:
-
-```powershell
+cd C:\Users\admin\OneDrive\Desktop\MY_PROJECTS\SCAMNEX\frontend
+npm run desktop:package:local   # Local package in frontend/out/
+# Production:
 $env:VITE_API_URL = 'https://<your-api-domain>'
 npm run desktop:make
 ```
 
-Electron Forge writes the Windows setup executable and ZIP package under `frontend\out\make\`. `npm run desktop:package` creates the unpackaged Windows application directory instead. The backend remains a separately deployed service.
+### Capacitor Android
 
-## Mobile/desktop deployment configuration
+Requires Android SDK Platform 37 and **JDK 21**:
 
-- Set `VITE_API_URL` at build time to the backend HTTPS origin. It is an endpoint, not a secret; do not put credentials or API keys in frontend variables.
-- Configure backend `CORS_ORIGINS` to include the web frontend origin plus `https://localhost` (Capacitor Android) and `scamnex://app` (Electron). Keep production web origins explicit.
-- Production Android uses HTTPS only. HTTP is allowed solely in the debug Android manifest for the emulator's host bridge.
-- QR decoding and screenshot OCR execute on-device/in the desktop renderer. The English OCR worker/model is fetched and cached by Tesseract.js on first use; the image itself is not uploaded.
-- A production API URL, Android signing key, and signing configuration have not been supplied, so production-signed mobile artifacts cannot be produced from this workspace yet.
+```powershell
+cd C:\Users\admin\OneDrive\Desktop\MY_PROJECTS\SCAMNEX\frontend
+npm run android:sync
+npm run android:debug
+```
+
+## Public Web Deployment (Vercel + Render)
+
+Configuration files are included in the repository:
+- `frontend/vercel.json` — Vite SPA rewrite rules for Vercel
+- `render.yaml` & `Dockerfile` — FastAPI backend deployment for Render or container platforms
+
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for exact environment variable and deployment steps.
+
+## Known Limitations & Future Enhancements
+
+- **Safe URL Inspection:** Live remote page fetching remains intentionally disabled (`503`) until sandboxed network isolation and DNS-rebinding protections are provisioned.
+- **Domain Age / TLS Handshake:** Passive WHOIS/RDAP and live TLS certificate handshakes are not queried offline so submitted suspicious URLs are never contacted.
+- **Seed ML Dataset Size:** Bundled baseline models train on `datasets/message_seed.csv` (70 rows) and `datasets/url_seed.csv` (40 rows); larger organization-approved datasets can be evaluated via `/research`.
+- **Android Toolchain:** Capacitor `android:debug` Gradle compilation requires JDK 21 on the build host.

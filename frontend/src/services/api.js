@@ -1,13 +1,35 @@
 import axios from 'axios'
 import { Capacitor } from '@capacitor/core'
 
-const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000' })
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000',
+  timeout: 20000,
+})
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('scamnex_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status
+    const url = String(error.config?.url || '')
+    const isAuthCall = url.includes('/api/auth/login') || url.includes('/api/auth/register')
+    if (status === 401 && !isAuthCall) {
+      localStorage.removeItem('scamnex_token')
+      localStorage.removeItem('scamnex_user')
+      const usesHash = Capacitor.isNativePlatform() || window.location.protocol === 'scamnex:'
+      const target = usesHash ? '#/login' : '/login'
+      if (!window.location.href.endsWith('/login')) {
+        window.location.assign(target)
+      }
+    }
+    return Promise.reject(error)
+  },
+)
 
 export async function downloadReport(analysisId) {
   const { data } = await api.get(`/api/reports/${analysisId}.pdf`, {

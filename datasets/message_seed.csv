@@ -13,12 +13,24 @@ text,label
 "ICICI bank alert: your credit card is blocked, confirm your CVV and OTP at http://icici-alert.co",smish
 "You are a winner! Claim your cashback reward by submitting your credentials on this page.",smish
 "Account suspended due to suspicious activity. Verify now to restore access within 24 hours.",smish
+"Microsoft 365 Security: Your mailbox password expires today. Keep current password at http://ms-login-renew.xyz",smish
+"Income Tax Refund of INR 18,450 approved. Submit PAN and bank PIN at http://tax-refund-claim.top",smish
+"Airtel KYC suspended: Your SIM card will be deactivated in 2 hours. Call +919876543210 immediately.",smish
+"UPI cashback reward Rs. 4,999 credited pending. Enter UPI PIN at http://upi-claim-reward.tk to receive.",smish
+"DHL Express: Customs duty unpaid for parcel IN-88392. Pay fee at http://dhl-customs-pay.info within 12 hours.",smish
+"Google Workspace Admin Alert: Unauthorized login blocked. Review session at http://g00gle-security-check.xyz",smish
 "உங்கள் கணக்கு உடனே சரிபார்க்கவும். OTP அனுப்பவும்: http://tamil-verify.xyz",smish
 "உங்கள் கணக்கு block ஆகிவிட்டது. உடனே http://sbi-tamil-alert.in ல் login செய்து உங்கள் கடவுச்சொல்லை update செய்யவும்.",smish
 "பணம் அனுப்பவும், உங்கள் lottery பரிசு உறுதி செய்ய கடவுச்சொல் தேவை.",smish
 "Verify பண்ணுங்க, OTP வரும், urgent ah அனுப்புங்க: http://quick-verify-tamil.tk",smish
 "KYC update செய்யவில்லை என்றால் உங்கள் account உடனே suspension ஆகும்.",smish
 "உங்கள் courier parcel block ஆகியுள்ளது. fee செலுத்த இங்கே கிளிக் செய்யவும்: http://parcel-fee.in",smish
+"உங்கள் வங்கி கணக்கு முடக்கப்படும். உடனே ஓடிபி மற்றும் பின் எண் அனுப்பவும்.",smish
+"Ungal SBI bank account block aagiduchu, udane KYC update pannunga at http://sbi-kyc-udane.tk",smish
+"Urgent ah unga OTP share pannunga, illana account suspend aagidum within 24 hours.",smish
+"Ungaluku 50000 parisu vanthuruku, claim panna fee send pannunga http://parisu-claim.xyz",smish
+"Airtel SIM card inniku night block aagum, udane verify pannunga http://airtel-kyc-chennai.info",smish
+"Cashback reward kedachiruku, unga UPI PIN enter pannunga to receive panam immediately.",smish
 "Hi, are we still meeting for lunch tomorrow at 1pm?",ham
 "Your electricity bill for November is available. Amount due: 1,240. Pay online from the official portal.",ham
 "Meeting notes from today's sync are uploaded to the shared drive. Please review before Friday.",ham
@@ -49,3 +61,11 @@ text,label
 "Cousin's wedding invitation is attached, RSVP by next week.",ham
 "Grocery list: milk, rice, vegetables, coffee.",ham
 "The library book is due back on the 15th.",ham
+"உங்கள் மின் கட்டணம் செலுத்தப்பட்டது. நன்றி.",ham
+"நாளை காலை 10 மணிக்கு அலுவலக கூட்டம் உள்ளது.",ham
+"நலமா? இந்த வார இறுதியில் வீட்டிற்கு வர முடியுமா?",ham
+"Naalaiku 10 manikku office meeting irukku, marakkama vaanga.",ham
+"Inniku evening lunch ku canteen polama? Nalla irukkum.",ham
+"Unga train ticket confirm aagiduchu, PNR status app la paarunga.",ham
+"Semester exam timetable release pannitanga, college portal la check pannunga.",ham
+"Amma veetuku poitu night varuven, dinner ready ah irukka?",ham
