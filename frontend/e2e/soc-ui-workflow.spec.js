@@ -17,9 +17,15 @@ test('SOC dark UI: dashboard telemetry, explainable risk analysis, correlation, 
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 
-  // Verify dark cybersecurity theme is active
+  // Verify Dark Mode SOC theme (#0B0F19 -> rgb(11, 15, 25)) is active
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  expect(bg).toBe('rgb(7, 17, 31)')
+  expect(bg).toBe('rgb(11, 15, 25)')
+
+  // Verify Light Mode Executive theme toggle (#F8FAFC -> rgb(248, 250, 252)) and switch back
+  await page.getByLabel('Switch to Light Executive theme').click()
+  const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(lightBg).toBe('rgb(248, 250, 252)')
+  await page.getByLabel('Switch to Dark SOC theme').click()
 
   // Submit Tamil-English + Brand lookalike phishing submission
   await page.goto('/analysis')
@@ -28,11 +34,16 @@ test('SOC dark UI: dashboard telemetry, explainable risk analysis, correlation, 
   )
   await page.getByRole('button', { name: 'Run analysis' }).click()
   await expect(page.locator('.result-body')).toBeVisible()
+  await expect(page.locator('.killchain-bar')).toBeVisible()
   await expect(page.locator('.risk-meter-wrap')).toContainText('/100')
   await expect(page.locator('.result-body')).toContainText('Threat probability')
   await expect(page.locator('.result-body')).toContainText('Evidence confidence')
   await expect(page.locator('.result-body')).toContainText('tamil-english code-mixed (transliterated)')
   await expect(page.locator('.indicator-list')).toBeVisible()
+  // Verify defanged IOC copy morph
+  const defangBtn = page.locator('.defang-copy-btn').first()
+  await defangBtn.click()
+  await expect(defangBtn).toHaveClass(/copied/)
 
   // Submit second cross-channel URL sharing the lookalike domain to form a campaign
   await page.goto('/url-intelligence')

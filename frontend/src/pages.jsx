@@ -3,16 +3,81 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import cytoscape from 'cytoscape'
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend,
-  Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis
+  Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts'
 import {
-  Activity, AlertTriangle, Building2, CheckCircle2, ClipboardCheck,
-  Download, Edit3, Eye, FileText, Filter, Globe2, Image as ImageIcon,
-  LoaderCircle, LockKeyhole, Maximize2, QrCode, RefreshCw, Search,
-  ShieldAlert, ShieldCheck, Upload, UserRound, Users, X, ZoomIn, ZoomOut
+  Activity, AlertOctagon, AlertTriangle, ArrowUp, Building2, Check, CheckCircle2,
+  ClipboardCheck, Copy, Download, Edit3, Eye, FileText, Filter, Globe2,
+  Image as ImageIcon, Info, LoaderCircle, LockKeyhole, Maximize2, QrCode,
+  RefreshCw, Search, ShieldAlert, ShieldCheck, Upload, UserRound, Users, X,
+  ZoomIn, ZoomOut
 } from 'lucide-react'
 import jsQR from 'jsqr'
 import api, { downloadReport } from './services/api'
+
+function defangValue(raw) {
+  return String(raw || '')
+    .replace(/^https:\/\//i, 'hxxps://')
+    .replace(/^http:\/\//i, 'hxxp://')
+    .replace(/\./g, '[.]')
+}
+
+function DefangedIndicator({ type, value }) {
+  const [copied, setCopied] = useState(false)
+  const display = type === 'url' || type === 'domain' ? defangValue(value) : String(value)
+
+  const copyRaw = () => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(display).catch(() => {})
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1400)
+  }
+
+  return (
+    <span className="defang-chip" title={`Original: ${value}`}>
+      <span>{String(type || '').toUpperCase()}: {display}</span>
+      <button
+        type="button"
+        className={`defang-copy-btn ${copied ? 'copied' : ''}`}
+        aria-label={`Copy defanged ${type} indicator`}
+        onClick={copyRaw}
+      >
+        {copied ? <Check size={13} /> : <Copy size={13} />}
+      </button>
+    </span>
+  )
+}
+
+function SkeletonBlock({ rows = 3 }) {
+  return (
+    <div className="skeleton-stack" aria-busy="true" aria-label="Loading intelligence">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={`skeleton-line ${i === 0 ? 'tall' : i === rows - 1 ? 'short' : ''}`} />
+      ))}
+    </div>
+  )
+}
+
+function KillChainScrubber({ result }) {
+  const steps = [
+    { label: '1. Ingestion', done: true },
+    { label: '2. IOC Extraction', done: true },
+    { label: '3. ML & Lexical', done: Boolean(result?.evidence_records?.length) },
+    { label: '4. Threat Intel & Brand', done: Boolean(result?.feed_matches?.length || result?.indicators?.length) },
+    { label: '5. Correlation & Verdict', active: true },
+  ]
+  return (
+    <div className="killchain-bar" aria-label="Analysis phase tracker">
+      {steps.map(step => (
+        <div key={step.label} className={`killchain-step ${step.active ? 'active' : step.done ? 'done' : ''}`}>
+          {step.active ? <ShieldAlert size={13} /> : <CheckCircle2 size={13} />}
+          <span>{step.label}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -110,8 +175,35 @@ function PageHead({ eyebrow, title, subtitle, action }) {
 }
 
 function StatusBadge({ value }) {
-  const cls = String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  return <span className={`status-badge ${cls}`}>{value || 'Unknown'}</span>
+  const raw = String(value || 'Unknown')
+  const cls = raw.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+  let Icon = Info
+  let code = ''
+  if (['critical', 'known-malicious', 'confirmed-malicious', 'error'].includes(cls)) {
+    Icon = AlertOctagon
+    code = cls === 'critical' ? 'CRIT' : ''
+  } else if (['high', 'suspicious', 'rate-limited'].includes(cls)) {
+    Icon = ShieldAlert
+    code = cls === 'high' ? 'HIGH' : ''
+  } else if (['medium', 'insufficient-evidence', 'alert', 'needs-api-configuration', 'needs-phishtank-api-key'].includes(cls)) {
+    Icon = AlertTriangle
+    code = cls === 'medium' ? 'MED' : ''
+  } else if (['approved', 'configured', 'operational', 'confirmed-legitimate', 'likely-legitimate', 'no-alert', 'monitored'].includes(cls)) {
+    Icon = CheckCircle2
+    code = cls === 'likely-legitimate' ? 'SAFE' : ''
+  } else if (cls === 'low') {
+    Icon = Info
+    code = 'LOW'
+  }
+
+  return (
+    <span className={`status-badge ${cls}`}>
+      <Icon size={12} aria-hidden="true" />
+      {code && <span className="sev-code">{code}</span>}
+      <span>{raw}</span>
+    </span>
+  )
 }
 
 function RiskMeter({ score = 0, category = 'Low' }) {
@@ -146,7 +238,7 @@ function AnimatedNumber({ value }) {
     }
     let frame
     let startedAt
-    const duration = 650
+    const duration = 180
     const animate = timestamp => {
       if (startedAt === undefined) startedAt = timestamp
       const progress = Math.min((timestamp - startedAt) / duration, 1)
@@ -157,13 +249,60 @@ function AnimatedNumber({ value }) {
     frame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frame)
   }, [target])
-  return <>{new Intl.NumberFormat().format(displayValue)}</>
+  return <span key={target} className="odometer-roll">{new Intl.NumberFormat().format(displayValue)}</span>
+}
+
+function EnrichmentDrawer({ item, onClose }) {
+  if (!item) return null
+  return (
+    <div className="modal-backdrop drawer-host" onClick={onClose}>
+      <div className="modal-card drawer-slide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Investigation enrichment drawer">
+        <div className="modal-head">
+          <div>
+            <p className="eyebrow">Investigation Detail</p>
+            <h3>SCX-{String(item.id).padStart(6, '0')} · {item.result_category}</h3>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close drawer"><X size={16} /></button>
+        </div>
+        <div className="modal-body">
+          <RiskMeter score={item.risk_score} category={item.risk_category} />
+          <p className="mono">{item.submitted_content}</p>
+          <p>
+            <strong>Threat probability:</strong> {Math.round((item.threat_probability || 0) * 100)}% ·{' '}
+            <strong>Evidence confidence:</strong> {Math.round((item.model_confidence || 0) * 100)}%
+          </p>
+          {item.explanation && <p>{item.explanation}</p>}
+          {item.indicators?.length > 0 && (
+            <>
+              <h4>Defanged IOCs (One-Click Copy)</h4>
+              <div className="chip-row">
+                {item.indicators.map((ind, idx) => (
+                  <DefangedIndicator key={`${ind.type}-${idx}`} type={ind.type} value={ind.value} />
+                ))}
+              </div>
+            </>
+          )}
+          <h4>Reasons</h4>
+          <ul>{(item.reasons || '').split(' | ').filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul>
+          <a
+            className="secondary-btn"
+            href={`${api.defaults.baseURL}/api/reports/${item.id}.pdf`}
+            onClick={event => { event.preventDefault(); requestReportDownload(item.id) }}
+          >
+            <Download size={15} /> Download PDF
+          </a>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export function Dashboard() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [scrolledDown, setScrolledDown] = useState(false)
+  const [drawerItem, setDrawerItem] = useState(null)
   const navigate = useNavigate()
 
   const load = () => {
@@ -176,12 +315,33 @@ export function Dashboard() {
   }
 
   useEffect(() => { load() }, [])
+  useEffect(() => {
+    const onScroll = () => setScrolledDown(window.scrollY > 240)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
-  const chartColors = ['#f59e0b', '#fb7185', '#10b981', '#64748b']
+  // Monochromatic blue/cyan baseline + semantic threat colors
+  const pieColors = {
+    'Suspicious': '#F97316',
+    'Known malicious': '#EF4444',
+    'Likely legitimate': '#10B981',
+    'Insufficient evidence': '#3B82F6',
+  }
   const distribution = (data?.threat_distribution || []).filter(item => item.value > 0)
+  const urgentCount = (data?.critical_incidents ?? 0) + (data?.awaiting_review ?? 0)
 
   return (
     <>
+      {scrolledDown && urgentCount > 0 && (
+        <button
+          type="button"
+          className="floating-alert-pill"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <AlertOctagon size={14} /> {data?.critical_incidents ?? 0} Critical · {data?.awaiting_review ?? 0} Pending <ArrowUp size={14} />
+        </button>
+      )}
       <PageHead
         eyebrow="Security Operations Center"
         title="Threat Operations"
@@ -220,19 +380,19 @@ export function Dashboard() {
 
       <div className="dashboard-grid">
         <section className="panel chart-panel">
-          <div className="panel-head"><div><span>Threat trends</span><small>Daily total vs threats &amp; safe submissions</small></div></div>
+          <div className="panel-head"><div><span>Threat trends</span><small>Baseline traffic (cyan/blue) vs threat spikes (crimson)</small></div></div>
           <div className="chart-wrap">
-            {data?.threat_trends?.length ? (
+            {loading && !data ? <SkeletonBlock rows={4} /> : data?.threat_trends?.length ? (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.threat_trends}>
-                  <CartesianGrid stroke="#1d3348" strokeDasharray="4 4" />
-                  <XAxis dataKey="date" stroke="#7f94a7" fontSize={11} />
-                  <YAxis allowDecimals={false} stroke="#7f94a7" fontSize={11} />
-                  <Tooltip />
+                <AreaChart data={data.threat_trends} syncId="soc-trends">
+                  <CartesianGrid stroke="#1E293B" strokeDasharray="4 4" />
+                  <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#94A3B8" fontSize={11} />
+                  <Tooltip cursor={{ stroke: '#38BDF8', strokeWidth: 1, strokeDasharray: '4 4' }} />
                   <Legend />
-                  <Area type="monotone" dataKey="threats" name="Threats" stroke="#fb7185" fill="#fb7185" fillOpacity={0.22} strokeWidth={2} />
-                  <Area type="monotone" dataKey="safe" name="Safe" stroke="#10b981" fill="#10b981" fillOpacity={0.18} strokeWidth={2} />
-                  <Line type="monotone" dataKey="total" name="Total" stroke="#22d3ee" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="total" name="Baseline Total" stroke="#38BDF8" strokeWidth={2} dot={{ r: 3 }} />
+                  <Area type="monotone" dataKey="safe" name="Safe" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.14} strokeWidth={2} />
+                  <Area type="monotone" dataKey="threats" name="Threat Spikes" stroke="#EF4444" fill="#EF4444" fillOpacity={0.22} strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : <div className="chart-empty">Submit investigations to populate threat trend telemetry.</div>}
@@ -242,11 +402,13 @@ export function Dashboard() {
         <section className="panel chart-panel">
           <div className="panel-head"><div><span>Detection distribution</span><small>Evidence-aware verdict breakdown</small></div></div>
           <div className="chart-wrap">
-            {distribution.length ? (
+            {loading && !data ? <SkeletonBlock rows={4} /> : distribution.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={data?.threat_distribution || []} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>
-                    {(data?.threat_distribution || []).map((_, i) => <Cell key={i} fill={chartColors[i % chartColors.length]} />)}
+                    {(data?.threat_distribution || []).map((entry, i) => (
+                      <Cell key={i} fill={pieColors[entry.name] || '#38BDF8'} />
+                    ))}
                   </Pie>
                   <Tooltip />
                   <Legend />
@@ -257,18 +419,18 @@ export function Dashboard() {
         </section>
 
         <section className="panel chart-panel">
-          <div className="panel-head"><div><span>Cross-channel threat activity</span><small>Submissions and threats by channel</small></div></div>
+          <div className="panel-head"><div><span>Cross-channel threat activity</span><small>Baseline submissions vs threat spikes by channel</small></div></div>
           <div className="chart-wrap">
-            {data?.cross_channel_activity?.length ? (
+            {loading && !data ? <SkeletonBlock rows={4} /> : data?.cross_channel_activity?.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.cross_channel_activity}>
-                  <CartesianGrid stroke="#1d3348" strokeDasharray="4 4" />
-                  <XAxis dataKey="channel" stroke="#7f94a7" fontSize={11} />
-                  <YAxis allowDecimals={false} stroke="#7f94a7" fontSize={11} />
-                  <Tooltip />
+                  <CartesianGrid stroke="#1E293B" strokeDasharray="4 4" />
+                  <XAxis dataKey="channel" stroke="#94A3B8" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#94A3B8" fontSize={11} />
+                  <Tooltip cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }} />
                   <Legend />
-                  <Bar dataKey="count" name="Total" fill="#22d3ee" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="threats" name="Threats" fill="#fb7185" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" name="Baseline Total" fill="#38BDF8" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="threats" name="Threats" fill="#EF4444" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <div className="chart-empty">No channel activity recorded yet.</div>}
@@ -277,57 +439,62 @@ export function Dashboard() {
 
         <section className="panel chart-panel">
           <div className="panel-head"><div><span>Threat intelligence status</span><small>Live connector health &amp; recent feed lookups</small></div></div>
-          <div className="feed-status-body">
-            {(data?.feed_status || []).map(feed => (
-              <div className="feed-status-row" key={feed.name}>
-                <div>
-                  <strong>{feed.name}</strong>
-                  <small>{feed.last_checked ? `Last check: ${new Date(feed.last_checked).toLocaleString()}` : 'Awaiting first URL lookup'}</small>
-                </div>
-                <StatusBadge value={feed.configured ? feed.last_status : 'Needs API configuration'} />
-              </div>
-            ))}
-            <div className="feed-recent-list">
-              {(data?.feed_matches || []).slice(0, 3).map((m, idx) => (
-                <div className="feed-recent-item" key={`${m.source}-${idx}`}>
-                  <span className="mono">{m.source}: {m.indicator.slice(0, 38)}</span>
-                  <StatusBadge value={m.status} />
+          {loading && !data ? <SkeletonBlock rows={4} /> : (
+            <div className="feed-status-body">
+              {(data?.feed_status || []).map(feed => (
+                <div className="feed-status-row" key={feed.name}>
+                  <div>
+                    <strong>{feed.name}</strong>
+                    <small>{feed.last_checked ? `Last check: ${new Date(feed.last_checked).toLocaleString()}` : 'Awaiting first URL lookup'}</small>
+                  </div>
+                  <StatusBadge value={feed.configured ? feed.last_status : 'Needs API configuration'} />
                 </div>
               ))}
-              {!data?.feed_matches?.length && <p className="muted-note">External feed lookups appear here as URLs are analyzed.</p>}
+              <div className="feed-recent-list">
+                {(data?.feed_matches || []).slice(0, 3).map((m, idx) => (
+                  <div className="feed-recent-item" key={`${m.source}-${idx}`}>
+                    <span className="mono">{m.source}: {defangValue(m.indicator).slice(0, 42)}</span>
+                    <StatusBadge value={m.status} />
+                  </div>
+                ))}
+                {!data?.feed_matches?.length && <p className="muted-note">External feed lookups appear here as URLs are analyzed.</p>}
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         <section className="panel recent-panel">
-          <div className="panel-head"><div><span>Recent incidents</span><small>Latest analyst submissions with explainable risk scores</small></div></div>
+          <div className="panel-head"><div><span>Recent incidents</span><small>Click inspect to open the slide-over enrichment drawer</small></div></div>
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Incident ID</th><th>Channel</th><th>Submitted content</th><th>Verdict</th><th>Risk Score</th><th>Status</th><th>PDF</th></tr>
+                <tr><th>Incident ID</th><th>Channel</th><th>Submitted content</th><th>Verdict</th><th>Risk Score</th><th>Status</th><th>Actions</th></tr>
               </thead>
               <tbody>
-                {(data?.recent || []).map(r => (
-                  <tr key={r.id}>
+                {(data?.recent || []).map((r, idx) => (
+                  <tr key={r.id} className={idx === 0 ? 'fresh-row' : ''}>
                     <td>SCX-{String(r.id).padStart(6, '0')}</td>
                     <td><span className="chip">{r.analysis_type}</span></td>
                     <td className="mono">{r.submitted_content.slice(0, 56)}{r.submitted_content.length > 56 ? '…' : ''}</td>
                     <td><StatusBadge value={r.result_category} /></td>
                     <td><strong>{r.risk_score ?? 0}/100</strong> <StatusBadge value={r.risk_category} /></td>
                     <td>{r.reviewer_status}</td>
-                    <td>
+                    <td className="action-cell">
+                      <button type="button" className="icon-inline-btn" title="Open enrichment drawer" onClick={() => setDrawerItem(r)}><Eye size={15} /></button>
                       <a className="table-link" href={`${api.defaults.baseURL}/api/reports/${r.id}.pdf`} aria-label={`Download report for investigation ${r.id}`} onClick={event => { event.preventDefault(); requestReportDownload(r.id) }}>
                         <Download size={15} />
                       </a>
                     </td>
                   </tr>
                 ))}
+                {loading && !data && <tr><td colSpan="7"><SkeletonBlock rows={3} /></td></tr>}
                 {!loading && !data?.recent?.length && <tr><td colSpan="7" className="empty">No investigations yet. Run an analysis to populate SOC telemetry.</td></tr>}
               </tbody>
             </table>
           </div>
         </section>
       </div>
+      <EnrichmentDrawer item={drawerItem} onClose={() => setDrawerItem(null)} />
     </>
   )
 }
@@ -469,6 +636,7 @@ export function AnalysisWorkspace({ defaultType = 'combined' }) {
         title={defaultType === 'url' ? 'URL Intelligence' : defaultType === 'message' ? 'Message Intelligence' : 'Threat Analysis Workspace'}
         subtitle="Submit URLs, SMS, emails, Tamil-English text, QR codes, or screenshots. Submitted URLs are never executed or visited."
       />
+      {result && <KillChainScrubber result={result} />}
       <div className="analysis-layout">
         <form className="panel analyzer" onSubmit={submit}>
           <div className="panel-head">
@@ -525,7 +693,9 @@ export function AnalysisWorkspace({ defaultType = 'combined' }) {
             </div>
             {result && <StatusBadge value={result.risk_category} />}
           </div>
-          {!result ? (
+          {busy ? (
+            <SkeletonBlock rows={6} />
+          ) : !result ? (
             <div className="empty-state">
               <ShieldAlert size={38} />
               <h3>Awaiting submission</h3>
@@ -572,10 +742,10 @@ export function AnalysisWorkspace({ defaultType = 'combined' }) {
 
               {result.indicators?.length > 0 && (
                 <>
-                  <h4>Extracted entities</h4>
+                  <h4>Extracted entities (defanged copy)</h4>
                   <div className="chip-row">
                     {result.indicators.map((ind, idx) => (
-                      <span className="chip mono" key={`${ind.type}-${idx}`}>{ind.type.toUpperCase()}: {ind.value}</span>
+                      <DefangedIndicator key={`${ind.type}-${idx}`} type={ind.type} value={ind.value} />
                     ))}
                   </div>
                 </>
@@ -711,40 +881,12 @@ export function HistoryPage() {
                 </tr>
               ))}
               {!loading && !rows.length && <tr><td colSpan="8" className="empty">No matching investigations found.</td></tr>}
-              {loading && <tr><td colSpan="8" className="empty">Loading investigations…</td></tr>}
+              {loading && <tr><td colSpan="8"><SkeletonBlock rows={4} /></td></tr>}
             </tbody>
           </table>
         </div>
       </section>
-
-      {selected && (
-        <div className="modal-backdrop" onClick={() => setSelected(null)}>
-          <div className="modal-card" onClick={e => e.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <p className="eyebrow">Investigation Detail</p>
-                <h3>SCX-{String(selected.id).padStart(6, '0')} · {selected.result_category}</h3>
-              </div>
-              <button type="button" className="icon-btn" onClick={() => setSelected(null)}><X size={16} /></button>
-            </div>
-            <div className="modal-body">
-              <RiskMeter score={selected.risk_score} category={selected.risk_category} />
-              <p className="mono">{selected.submitted_content}</p>
-              <p><strong>Threat probability:</strong> {Math.round((selected.threat_probability || 0) * 100)}% · <strong>Evidence confidence:</strong> {Math.round((selected.model_confidence || 0) * 100)}%</p>
-              {selected.explanation && <p>{selected.explanation}</p>}
-              <h4>Reasons</h4>
-              <ul>{(selected.reasons || '').split(' | ').filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul>
-              <a
-                className="secondary-btn"
-                href={`${api.defaults.baseURL}/api/reports/${selected.id}.pdf`}
-                onClick={event => { event.preventDefault(); requestReportDownload(selected.id) }}
-              >
-                <Download size={15} /> Download PDF
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
+      <EnrichmentDrawer item={selected} onClose={() => setSelected(null)} />
     </>
   )
 }
@@ -800,6 +942,7 @@ export function CampaignPage() {
           </article>
         ))}
       </div>
+      {loading && <section className="panel"><SkeletonBlock rows={4} /></section>}
       {!loading && !rows.length && (
         <section className="panel empty-state">
           <Activity size={38} />
@@ -817,7 +960,7 @@ export function CampaignPage() {
               </div>
               <button type="button" className="icon-btn" onClick={() => setDetail(null)}><X size={16} /></button>
             </div>
-            {detail && (
+            {detail ? (
               <div className="modal-body">
                 <p>{detail.description}</p>
                 <h4>Documented correlation evidence</h4>
@@ -840,7 +983,7 @@ export function CampaignPage() {
                   </table>
                 </div>
               </div>
-            )}
+            ) : <SkeletonBlock rows={4} />}
           </div>
         </div>
       )}
@@ -893,6 +1036,9 @@ export function GraphPage() {
       }
       return undefined
     }
+    const isLight = document.documentElement.dataset.theme === 'light'
+    const labelColor = isLight ? '#0F172A' : '#F1F5F9'
+    const edgeBg = isLight ? '#F8FAFC' : '#0B0F19'
     const cy = cytoscape({
       container: containerRef.current,
       elements: filteredElements,
@@ -900,67 +1046,67 @@ export function GraphPage() {
         {
           selector: 'node',
           style: {
-            'background-color': '#13263a',
+            'background-color': '#131A2A',
             'label': 'data(label)',
-            'color': '#dbeafe',
+            'color': labelColor,
             'font-size': '9px',
             'text-valign': 'bottom',
             'text-margin-y': '6px',
             'width': '34px',
             'height': '34px',
             'border-width': '2px',
-            'border-color': '#22d3ee',
+            'border-color': '#38BDF8',
           },
         },
         {
           selector: 'node[type="Campaign"]',
-          style: { 'background-color': '#4c1d95', 'border-color': '#a78bfa', 'shape': 'diamond', 'width': '46px', 'height': '46px' },
+          style: { 'background-color': '#312E81', 'border-color': '#6366F1', 'shape': 'diamond', 'width': '46px', 'height': '46px' },
         },
         {
           selector: 'node[risk_category="Critical"]',
-          style: { 'background-color': '#7f1d1d', 'border-color': '#fb7185' },
+          style: { 'background-color': '#450A0A', 'border-color': '#EF4444' },
         },
         {
           selector: 'node[risk_category="High"]',
-          style: { 'background-color': '#7c2d12', 'border-color': '#fb923c' },
+          style: { 'background-color': '#431407', 'border-color': '#F97316' },
         },
         {
           selector: 'node[risk_category="Medium"]',
-          style: { 'background-color': '#78350f', 'border-color': '#fbbf24' },
+          style: { 'background-color': '#422006', 'border-color': '#EAB308' },
         },
         {
           selector: 'node[risk_category="Low"]',
-          style: { 'background-color': '#064e3b', 'border-color': '#34d399' },
+          style: { 'background-color': '#064E3B', 'border-color': '#10B981' },
         },
         {
           selector: 'node[type="Brand"]',
-          style: { 'background-color': '#451a03', 'border-color': '#f59e0b', 'shape': 'hexagon' },
+          style: { 'background-color': '#422006', 'border-color': '#EAB308', 'shape': 'hexagon' },
         },
         {
           selector: 'node[type="IP"]',
-          style: { 'background-color': '#1e1b4b', 'border-color': '#818cf8', 'shape': 'round-rectangle' },
+          style: { 'background-color': '#1E1B4B', 'border-color': '#6366F1', 'shape': 'round-rectangle' },
         },
         {
           selector: 'node[type="URL"], node[type="Domain"]',
-          style: { 'background-color': '#083344', 'border-color': '#22d3ee' },
+          style: { 'background-color': '#0C2D48', 'border-color': '#38BDF8' },
         },
         {
           selector: 'node:selected',
-          style: { 'border-width': '4px', 'border-color': '#ffffff' },
+          style: { 'border-width': '4px', 'border-color': '#38BDF8' },
         },
         {
           selector: 'edge',
           style: {
             'width': '1.8',
-            'line-color': '#36536b',
-            'target-arrow-color': '#36536b',
+            'line-color': '#334155',
+            'target-arrow-color': '#38BDF8',
             'target-arrow-shape': 'triangle',
             'curve-style': 'bezier',
             'label': 'data(label)',
-            'color': '#9fb2c4',
+            'color': '#94A3B8',
             'font-size': '7px',
-            'text-background-color': '#091623',
-            'text-background-opacity': 0.85,
+            'text-background-color': edgeBg,
+            'text-background-opacity': 0.88,
           },
         },
       ],
@@ -1021,7 +1167,7 @@ export function GraphPage() {
       <div className="graph-layout">
         <section className="panel graph-panel">
           {loading ? (
-            <div className="empty-state"><LoaderCircle className="spin" size={28} /><p>Building threat graph…</p></div>
+            <SkeletonBlock rows={6} />
           ) : !filteredElements.length ? (
             <div className="empty-state"><Filter size={28} /><h3>No matching graph entities</h3><p>Adjust filters or submit analyses to populate the threat graph.</p></div>
           ) : (
@@ -1041,7 +1187,7 @@ export function GraphPage() {
                 {selected.result_category && <><dt>Verdict</dt><dd>{selected.result_category}</dd></>}
                 {selected.threat_probability != null && <><dt>Threat Probability</dt><dd>{Math.round(selected.threat_probability * 100)}%</dd></>}
                 {selected.confidence != null && <><dt>Confidence</dt><dd>{Math.round(selected.confidence * 100)}%</dd></>}
-                {selected.full_value && <><dt>Full Indicator</dt><dd className="mono">{selected.full_value}</dd></>}
+                {selected.full_value && <><dt>Full Indicator (Defanged)</dt><dd><DefangedIndicator type={selected.type} value={selected.full_value} /></dd></>}
                 {selected.summary && <><dt>Submitted Content</dt><dd>{selected.summary}</dd></>}
                 {selected.description && <><dt>Description</dt><dd>{selected.description}</dd></>}
               </dl>
@@ -1101,14 +1247,14 @@ export function TimelinePage() {
         <div className="chart-wrap tall">
           {rows.length ? (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={rows}>
-                <CartesianGrid stroke="#1d3348" strokeDasharray="4 4" />
-                <XAxis dataKey="date" stroke="#7f94a7" />
-                <YAxis allowDecimals={false} stroke="#7f94a7" />
-                <Tooltip />
+              <BarChart data={rows} syncId="soc-trends">
+                <CartesianGrid stroke="#1E293B" strokeDasharray="4 4" />
+                <XAxis dataKey="date" stroke="#94A3B8" />
+                <YAxis allowDecimals={false} stroke="#94A3B8" />
+                <Tooltip cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }} />
                 <Legend />
-                <Bar dataKey="new_domains" fill="#22d3ee" name="New domains" />
-                <Bar dataKey="active_domains" fill="#8b5cf6" name="Active domains" />
+                <Bar dataKey="new_domains" fill="#38BDF8" name="New domains" />
+                <Bar dataKey="active_domains" fill="#6366F1" name="Active domains" />
               </BarChart>
             </ResponsiveContainer>
           ) : <div className="chart-empty">Submit URL or message analyses containing domains to populate the timeline.</div>}
@@ -1204,23 +1350,25 @@ export function SourcesPage() {
         subtitle="Connector configuration, TTL cache health, and lookup provenance. Unavailable feeds are reported transparently."
         action={<button type="button" className="secondary-btn" onClick={load} disabled={loading}><RefreshCw size={15} className={loading ? 'spin' : ''} /> Refresh status</button>}
       />
-      <div className="source-grid">
-        {feeds.map(s => (
-          <article className="panel source-card" key={s.name}>
-            <div><Globe2 size={20} /><h3>{s.name}</h3></div>
-            <div className="source-badges">
-              <StatusBadge value={s.configured ? 'Configured' : 'Needs API configuration'} />
-              {s.last_status && <StatusBadge value={s.last_status} />}
-            </div>
-            <p>{s.name === 'URLhaus' ? 'Public lookup connector for malicious URL reporting with optional Auth-Key support and TTL caching.' : 'API-key protected PhishTank connector for verified phishing URL lookups.'}</p>
-            <dl className="source-meta">
-              <dt>Last checked</dt><dd>{s.last_checked ? new Date(s.last_checked).toLocaleString() : 'Not yet queried'}</dd>
-              <dt>Cached entries</dt><dd>{s.cache_entries ?? 0}</dd>
-              {s.last_error && <><dt>Last message</dt><dd>{s.last_error}</dd></>}
-            </dl>
-          </article>
-        ))}
-      </div>
+      {loading && !settings ? <SkeletonBlock rows={4} /> : (
+        <div className="source-grid">
+          {feeds.map(s => (
+            <article className="panel source-card" key={s.name}>
+              <div><Globe2 size={20} /><h3>{s.name}</h3></div>
+              <div className="source-badges">
+                <StatusBadge value={s.configured ? 'Configured' : 'Needs API configuration'} />
+                {s.last_status && <StatusBadge value={s.last_status} />}
+              </div>
+              <p>{s.name === 'URLhaus' ? 'Public lookup connector for malicious URL reporting with optional Auth-Key support and TTL caching.' : 'API-key protected PhishTank connector for verified phishing URL lookups.'}</p>
+              <dl className="source-meta">
+                <dt>Last checked</dt><dd>{s.last_checked ? new Date(s.last_checked).toLocaleString() : 'Not yet queried'}</dd>
+                <dt>Cached entries</dt><dd>{s.cache_entries ?? 0}</dd>
+                {s.last_error && <><dt>Last message</dt><dd>{s.last_error}</dd></>}
+              </dl>
+            </article>
+          ))}
+        </div>
+      )}
     </>
   )
 }
@@ -1261,7 +1409,7 @@ export function ReportsPage() {
                 </tr>
               ))}
               {!loading && !rows.length && <tr><td colSpan="6" className="empty">No investigations available for report generation yet.</td></tr>}
-              {loading && <tr><td colSpan="6" className="empty">Loading evidence packages…</td></tr>}
+              {loading && <tr><td colSpan="6"><SkeletonBlock rows={4} /></td></tr>}
             </tbody>
           </table>
         </div>
@@ -1341,7 +1489,7 @@ export function ReviewPage() {
                 </tr>
               ))}
               {!loading && !rows.length && <tr><td colSpan="5" className="empty">No investigations in "{status}" status.</td></tr>}
-              {loading && <tr><td colSpan="5" className="empty">Loading review queue…</td></tr>}
+              {loading && <tr><td colSpan="5"><SkeletonBlock rows={4} /></td></tr>}
             </tbody>
           </table>
         </div>

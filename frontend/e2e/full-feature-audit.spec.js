@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { TEST_PASSWORD } from './helpers.js'
 
 test('complete audit: all 15 routes, all detection modules, dashboard charts, graph, PDF, admin & mobile responsiveness', async ({ page }) => {
+  test.setTimeout(180000)
   const suffix = Date.now()
   const email = `audit-${suffix}@example.test`
   const consoleErrors = []

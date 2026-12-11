@@ -3,8 +3,8 @@ import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'reac
 import {
   Activity, Bell, ChevronLeft, ChevronRight, CircleHelp, Clock3, Database,
   FileText, Fingerprint, Globe2, History, LayoutDashboard,
-  LogOut, Menu, Network, Search, Settings, ShieldAlert,
-  ShieldCheck, Users, X
+  LogOut, Menu, Moon, Network, Search, Settings, ShieldAlert,
+  ShieldCheck, Sun, Users, X
 } from 'lucide-react'
 import api from './services/api'
 import {
@@ -31,7 +31,7 @@ const navItems = [
   ['Settings', '/settings', Settings],
 ]
 
-function Shell({ children }) {
+function Shell({ children, theme, toggleTheme }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -59,12 +59,6 @@ function Shell({ children }) {
     document.addEventListener('mousedown', closeOutside)
     return () => document.removeEventListener('mousedown', closeOutside)
   }, [])
-
-  const trackPointer = (event) => {
-    const bounds = event.currentTarget.getBoundingClientRect()
-    event.currentTarget.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`)
-    event.currentTarget.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`)
-  }
 
   const submitSearch = (event) => {
     event.preventDefault()
@@ -113,6 +107,15 @@ function Shell({ children }) {
             />
           </form>
           <div className="top-actions">
+            <button
+              type="button"
+              className="icon-btn"
+              title={theme === 'dark' ? 'Switch to Light Executive theme' : 'Switch to Dark SOC theme'}
+              aria-label={theme === 'dark' ? 'Switch to Light Executive theme' : 'Switch to Dark SOC theme'}
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
             <div className="notify-wrap" ref={notifyRef}>
               <button
                 type="button"
@@ -160,15 +163,15 @@ function Shell({ children }) {
             </div>
           </div>
         </header>
-        <div key={pathname} className="content page-transition" onPointerMove={trackPointer}>{children}</div>
+        <div key={pathname} className="content page-transition">{children}</div>
       </main>
     </div>
   )
 }
 
-function Protected({ children }) {
+function Protected({ children, theme, toggleTheme }) {
   const token = localStorage.getItem('scamnex_token')
-  return token ? <Shell><MotionStage>{children}</MotionStage></Shell> : <Navigate to="/login" replace />
+  return token ? <Shell theme={theme} toggleTheme={toggleTheme}><MotionStage>{children}</MotionStage></Shell> : <Navigate to="/login" replace />
 }
 
 function MotionStage({ children }) {
@@ -197,7 +200,7 @@ function MotionStage({ children }) {
         if (!element.dataset.motionReady) {
           element.dataset.motionReady = 'true'
           element.classList.add('motion-in')
-          element.style.setProperty('--reveal-delay', `${Math.min(index % 5, 4) * 55}ms`)
+          element.style.setProperty('--reveal-delay', `${Math.min(index % 5, 4) * 35}ms`)
         }
         if (!observed.has(element)) {
           observed.add(element)
@@ -219,6 +222,15 @@ function MotionStage({ children }) {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('scamnex_theme') || 'dark')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('scamnex_theme', theme)
+  }, [theme])
+
+  const toggleTheme = () => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))
+
   const animateAction = event => {
     if (!(event.target instanceof Element)) return
     const target = event.target.closest('button:not(:disabled), a, select, [role="button"], .image-upload')
@@ -242,22 +254,22 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
-        <Route path="/analysis" element={<Protected><AnalysisWorkspace /></Protected>} />
-        <Route path="/url-intelligence" element={<Protected><AnalysisWorkspace defaultType="url" /></Protected>} />
-        <Route path="/message-intelligence" element={<Protected><AnalysisWorkspace defaultType="message" /></Protected>} />
-        <Route path="/brands" element={<Protected><BrandsPage /></Protected>} />
-        <Route path="/campaigns" element={<Protected><CampaignPage /></Protected>} />
-        <Route path="/graph" element={<Protected><GraphPage /></Protected>} />
-        <Route path="/timeline" element={<Protected><TimelinePage /></Protected>} />
-        <Route path="/history" element={<Protected><HistoryPage /></Protected>} />
-        <Route path="/sources" element={<Protected><SourcesPage /></Protected>} />
-        <Route path="/reports" element={<Protected><ReportsPage /></Protected>} />
-        <Route path="/review" element={<Protected><ReviewPage /></Protected>} />
-        <Route path="/organization" element={<Protected><OrganizationPage /></Protected>} />
-        <Route path="/research" element={<Protected><ResearchEvaluationPage /></Protected>} />
-        <Route path="/settings" element={<Protected><SettingsPage /></Protected>} />
-        <Route path="*" element={<Protected><GenericPage /></Protected>} />
+        <Route path="/dashboard" element={<Protected theme={theme} toggleTheme={toggleTheme}><Dashboard /></Protected>} />
+        <Route path="/analysis" element={<Protected theme={theme} toggleTheme={toggleTheme}><AnalysisWorkspace /></Protected>} />
+        <Route path="/url-intelligence" element={<Protected theme={theme} toggleTheme={toggleTheme}><AnalysisWorkspace defaultType="url" /></Protected>} />
+        <Route path="/message-intelligence" element={<Protected theme={theme} toggleTheme={toggleTheme}><AnalysisWorkspace defaultType="message" /></Protected>} />
+        <Route path="/brands" element={<Protected theme={theme} toggleTheme={toggleTheme}><BrandsPage /></Protected>} />
+        <Route path="/campaigns" element={<Protected theme={theme} toggleTheme={toggleTheme}><CampaignPage /></Protected>} />
+        <Route path="/graph" element={<Protected theme={theme} toggleTheme={toggleTheme}><GraphPage /></Protected>} />
+        <Route path="/timeline" element={<Protected theme={theme} toggleTheme={toggleTheme}><TimelinePage /></Protected>} />
+        <Route path="/history" element={<Protected theme={theme} toggleTheme={toggleTheme}><HistoryPage /></Protected>} />
+        <Route path="/sources" element={<Protected theme={theme} toggleTheme={toggleTheme}><SourcesPage /></Protected>} />
+        <Route path="/reports" element={<Protected theme={theme} toggleTheme={toggleTheme}><ReportsPage /></Protected>} />
+        <Route path="/review" element={<Protected theme={theme} toggleTheme={toggleTheme}><ReviewPage /></Protected>} />
+        <Route path="/organization" element={<Protected theme={theme} toggleTheme={toggleTheme}><OrganizationPage /></Protected>} />
+        <Route path="/research" element={<Protected theme={theme} toggleTheme={toggleTheme}><ResearchEvaluationPage /></Protected>} />
+        <Route path="/settings" element={<Protected theme={theme} toggleTheme={toggleTheme}><SettingsPage /></Protected>} />
+        <Route path="*" element={<Protected theme={theme} toggleTheme={toggleTheme}><GenericPage /></Protected>} />
       </Routes>
     </div>
   )

@@ -1,4 +1,4 @@
-/* Dark SOC Cybersecurity Motion & Micro-interactions */
+/* Purpose-Driven SOC Motion & Telemetry Micro-Interactions (150ms-250ms) */
 
 html {
   scroll-behavior: smooth;
@@ -7,12 +7,6 @@ html {
 .content {
   position: relative;
   isolation: isolate;
-  background-image: radial-gradient(
-    circle 260px at var(--pointer-x, -300px) var(--pointer-y, -300px),
-    rgba(34, 211, 238, 0.06),
-    transparent 100%
-  );
-  background-repeat: no-repeat;
 }
 
 .global-interactions {
@@ -20,12 +14,12 @@ html {
 }
 
 .page-transition {
-  animation: tab-enter .38s cubic-bezier(.2, .8, .2, 1) both;
+  animation: tab-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: 50% 0;
 }
 
 .sidebar nav a.active {
-  animation: active-tab-enter .28s cubic-bezier(.2, .8, .2, 1) both;
+  animation: active-tab-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .global-interactions button:not(:disabled),
@@ -42,15 +36,15 @@ html {
   z-index: 0;
   top: var(--ripple-y, 50%);
   left: var(--ripple-x, 50%);
-  width: 14px;
-  height: 14px;
-  border: 1px solid rgba(34, 211, 238, .3);
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(56, 189, 248, .35);
   border-radius: 50%;
-  background: rgba(34, 211, 238, .22);
+  background: rgba(56, 189, 248, .18);
   content: "";
   pointer-events: none;
   transform: translate(-50%, -50%) scale(0);
-  animation: action-ripple .55s cubic-bezier(.12, .72, .24, 1) both;
+  animation: action-ripple 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .global-interactions .action-ripple > * {
@@ -58,10 +52,7 @@ html {
   z-index: 1;
 }
 
-.segmented button.active {
-  animation: tab-settle .25s cubic-bezier(.2, .8, .2, 1) both;
-}
-
+/* Hover Border Glow on SOC Cards & Panels */
 .metric-card,
 .panel,
 .campaign-card,
@@ -69,30 +60,31 @@ html {
 .source-card,
 .setting-card {
   transition:
-    transform .28s cubic-bezier(.2, .75, .25, 1),
-    box-shadow .28s ease,
-    border-color .22s ease;
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .metric-card:hover,
+.panel:hover,
 .campaign-card:hover,
 .brand-card:hover,
 .source-card:hover {
-  border-color: rgba(34, 211, 238, .35);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
-  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.4);
 }
 
+/* Scroll-Triggered Telemetry Reveals (translateY(8px) over 200ms) */
 .motion-stage {
   display: contents;
 }
 
 .motion-in {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(8px);
   transition:
-    opacity .45s cubic-bezier(.2, .8, .2, 1),
-    transform .45s cubic-bezier(.2, .8, .2, 1);
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
   transition-delay: var(--reveal-delay, 0ms);
 }
 
@@ -101,55 +93,62 @@ html {
   transform: translateY(0);
 }
 
-.status-badge.critical,
-.status-badge.known-malicious {
-  animation: risk-breathe 3s ease-in-out infinite;
+/* Radar Sonar Pulse strictly on Critical (#EF4444) active indicators */
+.status-badge.critical::after,
+.status-badge.known-malicious::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #EF4444;
+  margin-left: 2px;
+  animation: radar-sonar 2s ease-out infinite;
 }
 
 .notify-dot {
-  animation: notify-pulse 2.2s ease-out infinite;
+  animation: radar-sonar 2s ease-out infinite;
+}
+
+/* Live Stream Fresh Row Highlight (1.5s fade out) */
+tbody tr.fresh-row {
+  animation: live-row-flash 1.5s ease-out both;
+}
+
+/* Rolling Odometer Number Step */
+.odometer-roll {
+  display: inline-block;
+  animation: odometer-tick 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes tab-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(10px, 4px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes active-tab-enter {
-  from { opacity: .7; transform: translateX(-3px); }
+  from { opacity: .75; transform: translateX(-3px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
-@keyframes tab-settle {
-  0% { transform: scale(.97); }
-  70% { transform: scale(1.02); }
-  100% { transform: scale(1); }
-}
-
 @keyframes action-ripple {
-  0% { opacity: .65; transform: translate(-50%, -50%) scale(0); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(7); }
+  0% { opacity: .6; transform: translate(-50%, -50%) scale(0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(6); }
 }
 
-@keyframes notify-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(251, 113, 133, .45); }
-  70% { box-shadow: 0 0 0 7px rgba(251, 113, 133, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0); }
+@keyframes radar-sonar {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+  75% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
 }
 
-@keyframes risk-breathe {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0); }
-  50% { box-shadow: 0 0 0 3px rgba(251, 113, 133, .16); }
+@keyframes live-row-flash {
+  0% { background-color: rgba(56, 189, 248, 0.16); }
+  100% { background-color: transparent; }
 }
 
-@media (hover: none), (max-width: 820px) {
-  .content { background-image: none; }
+@keyframes odometer-tick {
+  from { opacity: 0.4; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -158,6 +157,12 @@ html {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+  .status-badge.critical::after,
+  .status-badge.known-malicious::after,
+  .notify-dot,
+  .skeleton-line {
+    animation: none !important;
   }
   .motion-in { opacity: 1; transform: none; }
 }
