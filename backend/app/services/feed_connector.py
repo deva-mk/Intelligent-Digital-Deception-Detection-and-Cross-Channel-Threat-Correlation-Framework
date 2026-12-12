@@ -144,6 +144,17 @@ def lookup_urlhaus(url: str) -> dict:
             }
             _record_telemetry("URLhaus", "Rate limited", res["details"], retry_after=min(retry_after, 300))
             return res
+        if response.status_code in (401, 403):
+            res = {
+                "source": "URLhaus",
+                "status": "Unavailable",
+                "details": "URLhaus Auth-Key required (configure URLHAUS_AUTH_KEY in backend/.env).",
+                "last_updated": checked_at,
+                "cached": False,
+            }
+            _record_telemetry("URLhaus", "Needs URLHAUS_AUTH_KEY", res["details"])
+            _set_cached("URLhaus", url, res)
+            return res
         if response.status_code != 200:
             res = {
                 "source": "URLhaus",
@@ -253,6 +264,16 @@ def lookup_phishtank(url: str) -> dict:
                 "cached": False,
             }
             _record_telemetry("PhishTank", "Rate limited", res["details"], retry_after=min(retry_after, 300))
+            return res
+        if response.status_code in (401, 403):
+            res = {
+                "source": "PhishTank",
+                "status": "Unavailable",
+                "details": "PhishTank rejected PHISHTANK_API_KEY (HTTP 401/403).",
+                "last_updated": checked_at,
+                "cached": False,
+            }
+            _record_telemetry("PhishTank", "Auth rejected", res["details"])
             return res
         if response.status_code != 200:
             res = {

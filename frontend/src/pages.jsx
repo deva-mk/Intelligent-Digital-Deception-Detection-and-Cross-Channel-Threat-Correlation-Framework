@@ -84,11 +84,13 @@ export function LoginPage() {
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
+  const [errorStatus, setErrorStatus] = useState(null)
   const [busy, setBusy] = useState(false)
 
   const submitLocal = async (e) => {
     e.preventDefault()
     setError('')
+    setErrorStatus(null)
     const trimmedEmail = form.email.trim()
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setError('Enter a valid email address.')
@@ -109,6 +111,7 @@ export function LoginPage() {
       localStorage.setItem('scamnex_user', JSON.stringify(data.user))
       navigate('/dashboard')
     } catch (err) {
+      setErrorStatus(err.response?.status || null)
       setError(err.response?.data?.detail || 'Unable to connect to the SCAMNEX API.')
     } finally {
       setBusy(false)
@@ -168,12 +171,25 @@ export function LoginPage() {
           <label>Password
             <input required minLength="8" type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
           </label>
-          {error && <div className="form-error" role="alert">{error}</div>}
+          {error && (
+            <div className="form-error" role="alert">
+              <span>{error}</span>
+              {mode === 'register' && errorStatus === 409 && (
+                <button
+                  type="button"
+                  className="inline-link-btn"
+                  onClick={() => { setMode('login'); setError(''); setErrorStatus(null) }}
+                >
+                  Sign in with this email instead
+                </button>
+              )}
+            </div>
+          )}
           <button className="primary-btn" disabled={busy}>
             {busy ? <LoaderCircle className="spin" size={17} /> : <ShieldCheck size={17} />}
             {mode === 'login' ? 'Sign in securely' : 'Create account'}
           </button>
-          <button type="button" className="text-btn" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>
+          <button type="button" className="text-btn" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setErrorStatus(null) }}>
             {mode === 'login' ? 'New analyst? Create account' : 'Already registered? Sign in'}
           </button>
         </form>
@@ -321,6 +337,7 @@ function EnrichmentDrawer({ item, onClose }) {
 export function Dashboard() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [seeding, setSeeding] = useState(false)
   const [error, setError] = useState('')
   const [scrolledDown, setScrolledDown] = useState(false)
   const [drawerItem, setDrawerItem] = useState(null)
@@ -333,6 +350,29 @@ export function Dashboard() {
       .then(r => setData(r.data))
       .catch(e => setError(e.response?.data?.detail || e.message || 'Unable to load dashboard telemetry.'))
       .finally(() => setLoading(false))
+  }
+
+  const loadSampleCampaign = async () => {
+    if (seeding) return
+    setSeeding(true)
+    setError('')
+    const samples = [
+      { analysis_type: 'url', content: 'http://sbi-kyc-update.tk/verify?id=4491' },
+      { analysis_type: 'message', content: 'URGENT: Ungal SBI account block aagum. Immediate-ah verify pannunga http://sbi-kyc-update.tk/verify' },
+      { analysis_type: 'message', content: 'PayPal Security Alert: Unusual login detected. Confirm billing details at https://paypa1-secure-check.top/login' },
+      { analysis_type: 'url', content: 'https://paypa1-secure-check.top/auth' },
+      { analysis_type: 'message', content: 'Hi team, quarterly architecture review notes are posted in our internal workspace.' },
+    ]
+    try {
+      for (const sample of samples) {
+        await api.post('/api/analyze', sample)
+      }
+      load()
+    } catch (e) {
+      setError(e.response?.data?.detail || e.message || 'Unable to load sample threat campaign.')
+    } finally {
+      setSeeding(false)
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -369,7 +409,13 @@ export function Dashboard() {
         subtitle="Real-time deception telemetry derived strictly from persisted organization investigations."
         action={
           <div className="head-actions">
-            <button type="button" className="secondary-btn" onClick={load} disabled={loading}>
+            {(data?.total ?? 0) === 0 && (
+              <button type="button" className="secondary-btn" onClick={loadSampleCampaign} disabled={seeding}>
+                {seeding ? <LoaderCircle size={15} className="spin" /> : <Activity size={15} />}
+                {seeding ? 'Populating…' : 'Load Sample Threat Campaign'}
+              </button>
+            )}
+            <button type="button" className="secondary-btn" onClick={load} disabled={loading || seeding}>
               <RefreshCw size={15} className={loading ? 'spin' : ''} /> Refresh
             </button>
             <button type="button" className="primary-btn" onClick={() => navigate('/analysis')}>
@@ -509,7 +555,19 @@ export function Dashboard() {
                   </tr>
                 ))}
                 {loading && !data && <tr><td colSpan="7"><SkeletonBlock rows={3} /></td></tr>}
-                {!loading && !data?.recent?.length && <tr><td colSpan="7" className="empty">No investigations yet. Run an analysis to populate SOC telemetry.</td></tr>}
+                {!loading && !data?.recent?.length && (
+                  <tr>
+                    <td colSpan="7" className="empty">
+                      <div className="empty-inline-cta">
+                        <span>No investigations yet. Run an analysis or load a realistic correlated threat campaign to populate live SOC telemetry.</span>
+                        <button type="button" className="secondary-btn" onClick={loadSampleCampaign} disabled={seeding}>
+                          {seeding ? <LoaderCircle size={15} className="spin" /> : <Activity size={15} />}
+                          {seeding ? 'Populating…' : 'Load Sample Threat Campaign'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -688,6 +746,13 @@ export function AnalysisWorkspace({ defaultType = 'combined' }) {
               <div><strong>{imageName}</strong>{imageStatus && <small>{imageStatus}</small>}</div>
             </div>
           )}
+          <div className="sample-chips" role="group" aria-label="Quick sample indicators">
+            <span>Quick sample:</span>
+            <button type="button" className="sample-chip" onClick={() => { setType('url'); setContent('http://hdfc-kyc-verify.tk/login?otp=required') }}>URL Phish</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('URGENT: Ungal SBI account block aagum! Immediate-ah KYC update pannunga: http://sbi-kyc-update.tk/verify') }}>Tamil-English Smish</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('PayPal account suspended: verify billing immediately at https://paypa1-secure-check.top/login') }}>Brand Lookalike</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('Team standup moved to 10:30 AM IST in conference room B.') }}>Safe Message</button>
+          </div>
           <textarea
             required
             minLength="3"
@@ -1186,6 +1251,17 @@ export function GraphPage() {
         </div>
       </div>
 
+      <div className="graph-legend" aria-label="Graph entity and risk legend">
+        <span className="legend-item"><i className="legend-dot diamond" style={{ borderColor: '#FC8019', background: '#FFF7ED' }} />Campaign</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#EF4444', background: '#FEE2E2' }} />Critical</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#F97316', background: '#FFEDD5' }} />High</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#EAB308', background: '#FEF3C7' }} />Medium</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#10B981', background: '#D1FAE5' }} />Low / Safe</span>
+        <span className="legend-item"><i className="legend-dot hex" style={{ borderColor: '#F59E0B', background: '#FEF3C7' }} />Brand</span>
+        <span className="legend-item"><i className="legend-dot square" style={{ borderColor: '#3B82F6', background: '#E2E8F0' }} />IP</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#FC8019', background: '#FFF7ED' }} />URL / Domain</span>
+      </div>
+
       <div className="graph-layout">
         <section className="panel graph-panel">
           {loading ? (
@@ -1530,7 +1606,14 @@ export function ReviewPage() {
             <div className="modal-body">
               <p className="mono">{activeRow.submitted_content}</p>
               <label className="modal-label">Analyst verification notes
-                <textarea rows="3" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Document verification rationale or IOC findings…" />
+                <div className="sample-chips" role="group" aria-label="Quick sample indicators">
+            <span>Quick sample:</span>
+            <button type="button" className="sample-chip" onClick={() => { setType('url'); setContent('http://hdfc-kyc-verify.tk/login?otp=required') }}>URL Phish</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('URGENT: Ungal SBI account block aagum! Immediate-ah KYC update pannunga: http://sbi-kyc-update.tk/verify') }}>Tamil-English Smish</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('PayPal account suspended: verify billing immediately at https://paypa1-secure-check.top/login') }}>Brand Lookalike</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('Team standup moved to 10:30 AM IST in conference room B.') }}>Safe Message</button>
+          </div>
+          <textarea rows="3" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Document verification rationale or IOC findings…" />
               </label>
               {reviewError && <div className="form-error">{reviewError}</div>}
               <div className="row-actions modal-actions">
@@ -1686,6 +1769,13 @@ export function ResearchEvaluationPage() {
           <div className="panel-head"><div><span>Time-separated evaluation dataset</span><small>Domain-aware split · deduplicated sample fingerprints</small></div></div>
           <label className="evaluation-version">Model/version identifier<input required maxLength="80" value={modelVersion} onChange={e => setModelVersion(e.target.value)} placeholder="e.g. tfidf-logreg-2026-11" /></label>
           <p className="evaluation-help">Provide at least 10 rows as JSON with positive_label and examples. Each example needs a unique SHA-256 sample_id, domain, dataset, split, timestamp, language_group, actual, predicted and positive_probability.</p>
+          <div className="sample-chips" role="group" aria-label="Quick sample indicators">
+            <span>Quick sample:</span>
+            <button type="button" className="sample-chip" onClick={() => { setType('url'); setContent('http://hdfc-kyc-verify.tk/login?otp=required') }}>URL Phish</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('URGENT: Ungal SBI account block aagum! Immediate-ah KYC update pannunga: http://sbi-kyc-update.tk/verify') }}>Tamil-English Smish</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('PayPal account suspended: verify billing immediately at https://paypa1-secure-check.top/login') }}>Brand Lookalike</button>
+            <button type="button" className="sample-chip" onClick={() => { setType('message'); setContent('Team standup moved to 10:30 AM IST in conference room B.') }}>Safe Message</button>
+          </div>
           <textarea required value={payload} onChange={e => setPayload(e.target.value)} placeholder='{"positive_label":"smish","examples":[...]}' />
           {error && <div className="form-error">{error}</div>}
           <button className="primary-btn" disabled={busy}>{busy ? <LoaderCircle className="spin" size={16} /> : <ClipboardCheck size={16} />} Calculate and save metrics</button>

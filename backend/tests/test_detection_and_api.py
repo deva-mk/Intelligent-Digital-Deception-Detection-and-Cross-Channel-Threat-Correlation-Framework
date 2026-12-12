@@ -135,6 +135,15 @@ class ThreatFeedAndReportTests(unittest.TestCase):
         self.assertEqual(timed_out["status"], "Unavailable")
         self.assertIn("timed out", timed_out["details"])
 
+        feed_connector.clear_cache()
+        unauth_resp = MagicMock(status_code=401)
+        with patch.dict(os.environ, {"URLHAUS_API_URL": "https://urlhaus-api.abuse.ch/v1"}):
+            with patch("app.services.feed_connector.httpx.Client") as mock_client:
+                mock_client.return_value.__enter__.return_value.post.return_value = unauth_resp
+                unauth = feed_connector.lookup_urlhaus("http://unauth.example")
+        self.assertEqual(unauth["status"], "Unavailable")
+        self.assertIn("Auth-Key", unauth["details"])
+
     def test_pdf_report_escapes_xml_and_handles_tamil_unicode(self):
         from datetime import datetime
         from types import SimpleNamespace

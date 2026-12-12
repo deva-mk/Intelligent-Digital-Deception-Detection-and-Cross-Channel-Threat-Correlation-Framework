@@ -110,7 +110,7 @@ allowed_origins = [
     for x in os.getenv(
         "CORS_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:5174,"
-        "https://localhost,scamnex://app",
+        "https://frontend-pi-tan-47.vercel.app,https://localhost,scamnex://app",
     ).split(",")
     if x.strip()
 ]
