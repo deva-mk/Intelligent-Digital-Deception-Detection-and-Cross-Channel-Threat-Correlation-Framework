@@ -17,15 +17,15 @@ test('SOC dark UI: dashboard telemetry, explainable risk analysis, correlation, 
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 
-  // Verify Dark Mode SOC theme (#0B0F19 -> rgb(11, 15, 25)) is active
+  // Verify SmartPlate-inspired Crisp Light theme (#F6F7FB -> rgb(246, 247, 251)) is active
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  expect(bg).toBe('rgb(11, 15, 25)')
+  expect(bg).toBe('rgb(246, 247, 251)')
 
-  // Verify Light Mode Executive theme toggle (#F8FAFC -> rgb(248, 250, 252)) and switch back
-  await page.getByLabel('Switch to Light Executive theme').click()
-  const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  expect(lightBg).toBe('rgb(248, 250, 252)')
-  await page.getByLabel('Switch to Dark SOC theme').click()
+  // Verify Obsidian Dark mode toggle (#0D1016 -> rgb(13, 16, 22)) and switch back
+  await page.getByLabel('Switch to Obsidian Dark mode').click()
+  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(darkBg).toBe('rgb(13, 16, 22)')
+  await page.getByLabel('Switch to Crisp Light mode').click()
 
   // Submit Tamil-English + Brand lookalike phishing submission
   await page.goto('/analysis')

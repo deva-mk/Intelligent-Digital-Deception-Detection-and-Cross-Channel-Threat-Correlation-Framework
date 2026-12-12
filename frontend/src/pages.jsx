@@ -118,6 +118,25 @@ export function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-visual">
+        <svg className="login-streak" viewBox="0 0 900 700" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="emberRibbon" x1="0%" y1="65%" x2="100%" y2="30%">
+              <stop offset="0%" stopColor="#FC8019" stopOpacity="0" />
+              <stop offset="35%" stopColor="#FC8019" stopOpacity="0.85" />
+              <stop offset="70%" stopColor="#FFB347" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#FC8019" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path className="ribbon-glow" d="M -40 500 C 210 420, 420 260, 940 310" fill="none" stroke="url(#emberRibbon)" strokeWidth="4" />
+          <path className="ribbon-glow" d="M -40 535 C 240 465, 470 305, 940 335" fill="none" stroke="url(#emberRibbon)" strokeWidth="1.8" opacity="0.6" />
+          <circle className="spark" cx="190" cy="430" r="2.2" fill="#FFB347" />
+          <circle className="spark" cx="315" cy="365" r="1.8" fill="#FC8019" />
+          <circle className="spark" cx="465" cy="305" r="2.6" fill="#FFD180" />
+          <circle className="spark" cx="620" cy="285" r="1.9" fill="#FC8019" />
+          <circle className="spark" cx="760" cy="315" r="2.4" fill="#FFB347" />
+          <circle className="spark" cx="270" cy="215" r="1.5" fill="#FC8019" />
+          <circle className="spark" cx="550" cy="445" r="1.7" fill="#FFB347" />
+        </svg>
         <div className="login-brand"><ShieldCheck size={28} /><b>SCAMNEX</b></div>
         <div>
           <p className="eyebrow">INTELLIGENT DIGITAL DECEPTION FRAMEWORK</p>
@@ -133,30 +152,32 @@ export function LoginPage() {
           <div><strong>Evidence</strong><span>Grounded</span></div>
         </div>
       </div>
-      <form className="login-card" onSubmit={submitLocal}>
-        <div className="login-icon"><LockKeyhole size={22} /></div>
-        <h2>{mode === 'login' ? 'Welcome back' : 'Create analyst account'}</h2>
-        <p>{mode === 'login' ? 'Sign in to your SOC intelligence workspace.' : 'Register a private organization workspace.'}</p>
-        {mode === 'register' && (
-          <label>Full name
-            <input required minLength="2" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Alex Morgan" />
+      <div className="login-card-wrap">
+        <form className="login-card" onSubmit={submitLocal}>
+          <div className="login-icon"><LockKeyhole size={22} /></div>
+          <h2>{mode === 'login' ? 'Welcome back' : 'Create analyst account'}</h2>
+          <p>{mode === 'login' ? 'Sign in to your intelligence workspace.' : 'Register a private organization workspace.'}</p>
+          {mode === 'register' && (
+            <label>Full name
+              <input required minLength="2" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Alex Morgan" />
+            </label>
+          )}
+          <label>Email address
+            <input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="analyst@scamnex.local" />
           </label>
-        )}
-        <label>Email address
-          <input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="analyst@scamnex.local" />
-        </label>
-        <label>Password
-          <input required minLength="8" type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
-        </label>
-        {error && <div className="form-error" role="alert">{error}</div>}
-        <button className="primary-btn" disabled={busy}>
-          {busy ? <LoaderCircle className="spin" size={17} /> : <ShieldCheck size={17} />}
-          {mode === 'login' ? 'Sign in securely' : 'Create account'}
-        </button>
-        <button type="button" className="text-btn" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>
-          {mode === 'login' ? 'New analyst? Create account' : 'Already registered? Sign in'}
-        </button>
-      </form>
+          <label>Password
+            <input required minLength="8" type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
+          </label>
+          {error && <div className="form-error" role="alert">{error}</div>}
+          <button className="primary-btn" disabled={busy}>
+            {busy ? <LoaderCircle className="spin" size={17} /> : <ShieldCheck size={17} />}
+            {mode === 'login' ? 'Sign in securely' : 'Create account'}
+          </button>
+          <button type="button" className="text-btn" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>
+            {mode === 'login' ? 'New analyst? Create account' : 'Already registered? Sign in'}
+          </button>
+        </form>
+      </div>
     </div>
   )
 }
@@ -321,12 +342,12 @@ export function Dashboard() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Monochromatic blue/cyan baseline + semantic threat colors
+  // Signature Orange baseline + semantic threat colors (matching SmartPlate video theme)
   const pieColors = {
-    'Suspicious': '#F97316',
+    'Suspicious': '#FC8019',
     'Known malicious': '#EF4444',
     'Likely legitimate': '#10B981',
-    'Insufficient evidence': '#3B82F6',
+    'Insufficient evidence': '#FDBA74',
   }
   const distribution = (data?.threat_distribution || []).filter(item => item.value > 0)
   const urgentCount = (data?.critical_incidents ?? 0) + (data?.awaiting_review ?? 0)
@@ -385,14 +406,14 @@ export function Dashboard() {
             {loading && !data ? <SkeletonBlock rows={4} /> : data?.threat_trends?.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.threat_trends} syncId="soc-trends">
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="4 4" />
-                  <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} />
-                  <YAxis allowDecimals={false} stroke="#94A3B8" fontSize={11} />
-                  <Tooltip cursor={{ stroke: '#38BDF8', strokeWidth: 1, strokeDasharray: '4 4' }} />
+                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" />
+                  <XAxis dataKey="date" stroke="#64748B" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#64748B" fontSize={11} />
+                  <Tooltip cursor={{ stroke: '#FC8019', strokeWidth: 1, strokeDasharray: '4 4' }} />
                   <Legend />
-                  <Line type="monotone" dataKey="total" name="Baseline Total" stroke="#38BDF8" strokeWidth={2} dot={{ r: 3 }} />
-                  <Area type="monotone" dataKey="safe" name="Safe" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.14} strokeWidth={2} />
-                  <Area type="monotone" dataKey="threats" name="Threat Spikes" stroke="#EF4444" fill="#EF4444" fillOpacity={0.22} strokeWidth={2} />
+                  <Line type="monotone" dataKey="total" name="Baseline Total" stroke="#FC8019" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Area type="monotone" dataKey="safe" name="Safe" stroke="#10B981" fill="#10B981" fillOpacity={0.14} strokeWidth={2} />
+                  <Area type="monotone" dataKey="threats" name="Threat Spikes" stroke="#EF4444" fill="#EF4444" fillOpacity={0.20} strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : <div className="chart-empty">Submit investigations to populate threat trend telemetry.</div>}
@@ -424,13 +445,13 @@ export function Dashboard() {
             {loading && !data ? <SkeletonBlock rows={4} /> : data?.cross_channel_activity?.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.cross_channel_activity}>
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="4 4" />
-                  <XAxis dataKey="channel" stroke="#94A3B8" fontSize={11} />
-                  <YAxis allowDecimals={false} stroke="#94A3B8" fontSize={11} />
-                  <Tooltip cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }} />
+                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" />
+                  <XAxis dataKey="channel" stroke="#64748B" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#64748B" fontSize={11} />
+                  <Tooltip cursor={{ fill: 'rgba(252, 128, 25, 0.08)' }} />
                   <Legend />
-                  <Bar dataKey="count" name="Baseline Total" fill="#38BDF8" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="threats" name="Threats" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" name="Baseline Total" fill="#FC8019" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="threats" name="Threats" fill="#EF4444" radius={[5, 5, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <div className="chart-empty">No channel activity recorded yet.</div>}
@@ -1036,9 +1057,10 @@ export function GraphPage() {
       }
       return undefined
     }
-    const isLight = document.documentElement.dataset.theme === 'light'
-    const labelColor = isLight ? '#0F172A' : '#F1F5F9'
-    const edgeBg = isLight ? '#F8FAFC' : '#0B0F19'
+    const isDark = document.documentElement.dataset.theme === 'dark'
+    const labelColor = isDark ? '#F8FAFC' : '#181B22'
+    const edgeBg = isDark ? '#0D1016' : '#F6F7FB'
+    const nodeFill = isDark ? '#151922' : '#FFFFFF'
     const cy = cytoscape({
       container: containerRef.current,
       elements: filteredElements,
@@ -1046,7 +1068,7 @@ export function GraphPage() {
         {
           selector: 'node',
           style: {
-            'background-color': '#131A2A',
+            'background-color': nodeFill,
             'label': 'data(label)',
             'color': labelColor,
             'font-size': '9px',
@@ -1055,58 +1077,58 @@ export function GraphPage() {
             'width': '34px',
             'height': '34px',
             'border-width': '2px',
-            'border-color': '#38BDF8',
+            'border-color': '#FC8019',
           },
         },
         {
           selector: 'node[type="Campaign"]',
-          style: { 'background-color': '#312E81', 'border-color': '#6366F1', 'shape': 'diamond', 'width': '46px', 'height': '46px' },
+          style: { 'background-color': '#FFF7ED', 'border-color': '#FC8019', 'shape': 'diamond', 'width': '46px', 'height': '46px' },
         },
         {
           selector: 'node[risk_category="Critical"]',
-          style: { 'background-color': '#450A0A', 'border-color': '#EF4444' },
+          style: { 'background-color': isDark ? '#450A0A' : '#FEE2E2', 'border-color': '#EF4444' },
         },
         {
           selector: 'node[risk_category="High"]',
-          style: { 'background-color': '#431407', 'border-color': '#F97316' },
+          style: { 'background-color': isDark ? '#431407' : '#FFEDD5', 'border-color': '#F97316' },
         },
         {
           selector: 'node[risk_category="Medium"]',
-          style: { 'background-color': '#422006', 'border-color': '#EAB308' },
+          style: { 'background-color': isDark ? '#422006' : '#FEF3C7', 'border-color': '#EAB308' },
         },
         {
           selector: 'node[risk_category="Low"]',
-          style: { 'background-color': '#064E3B', 'border-color': '#10B981' },
+          style: { 'background-color': isDark ? '#064E3B' : '#D1FAE5', 'border-color': '#10B981' },
         },
         {
           selector: 'node[type="Brand"]',
-          style: { 'background-color': '#422006', 'border-color': '#EAB308', 'shape': 'hexagon' },
+          style: { 'background-color': isDark ? '#422006' : '#FEF3C7', 'border-color': '#F59E0B', 'shape': 'hexagon' },
         },
         {
           selector: 'node[type="IP"]',
-          style: { 'background-color': '#1E1B4B', 'border-color': '#6366F1', 'shape': 'round-rectangle' },
+          style: { 'background-color': isDark ? '#1E293B' : '#E2E8F0', 'border-color': '#3B82F6', 'shape': 'round-rectangle' },
         },
         {
           selector: 'node[type="URL"], node[type="Domain"]',
-          style: { 'background-color': '#0C2D48', 'border-color': '#38BDF8' },
+          style: { 'background-color': isDark ? '#2A1809' : '#FFF7ED', 'border-color': '#FC8019' },
         },
         {
           selector: 'node:selected',
-          style: { 'border-width': '4px', 'border-color': '#38BDF8' },
+          style: { 'border-width': '4px', 'border-color': '#FC8019' },
         },
         {
           selector: 'edge',
           style: {
             'width': '1.8',
-            'line-color': '#334155',
-            'target-arrow-color': '#38BDF8',
+            'line-color': isDark ? '#334155' : '#CBD5E1',
+            'target-arrow-color': '#FC8019',
             'target-arrow-shape': 'triangle',
             'curve-style': 'bezier',
             'label': 'data(label)',
-            'color': '#94A3B8',
+            'color': '#64748B',
             'font-size': '7px',
             'text-background-color': edgeBg,
-            'text-background-opacity': 0.88,
+            'text-background-opacity': 0.9,
           },
         },
       ],
@@ -1248,13 +1270,13 @@ export function TimelinePage() {
           {rows.length ? (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} syncId="soc-trends">
-                <CartesianGrid stroke="#1E293B" strokeDasharray="4 4" />
-                <XAxis dataKey="date" stroke="#94A3B8" />
-                <YAxis allowDecimals={false} stroke="#94A3B8" />
-                <Tooltip cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }} />
+                <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" />
+                <XAxis dataKey="date" stroke="#64748B" />
+                <YAxis allowDecimals={false} stroke="#64748B" />
+                <Tooltip cursor={{ fill: 'rgba(252, 128, 25, 0.08)' }} />
                 <Legend />
-                <Bar dataKey="new_domains" fill="#38BDF8" name="New domains" />
-                <Bar dataKey="active_domains" fill="#6366F1" name="Active domains" />
+                <Bar dataKey="new_domains" fill="#FC8019" name="New domains" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="active_domains" fill="#FDBA74" name="Active domains" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : <div className="chart-empty">Submit URL or message analyses containing domains to populate the timeline.</div>}
