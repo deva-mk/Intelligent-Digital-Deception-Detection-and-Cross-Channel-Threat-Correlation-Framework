@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import cytoscape from 'cytoscape'
 import {
@@ -291,7 +292,7 @@ function AnimatedNumber({ value }) {
 
 function EnrichmentDrawer({ item, onClose }) {
   if (!item) return null
-  return (
+  return createPortal(
     <div className="modal-backdrop drawer-host" onClick={onClose}>
       <div className="modal-card drawer-slide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Investigation enrichment drawer">
         <div className="modal-head">
@@ -330,7 +331,8 @@ function EnrichmentDrawer({ item, onClose }) {
           </a>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -409,7 +411,7 @@ export function Dashboard() {
         subtitle="Real-time deception telemetry derived strictly from persisted organization investigations."
         action={
           <div className="head-actions">
-            {(data?.total ?? 0) === 0 && (
+            {!loading && data && data.total === 0 && (
               <button type="button" className="secondary-btn" onClick={loadSampleCampaign} disabled={seeding}>
                 {seeding ? <LoaderCircle size={15} className="spin" /> : <Activity size={15} />}
                 {seeding ? 'Populating…' : 'Load Sample Threat Campaign'}
