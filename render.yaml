@@ -18,8 +18,6 @@ services:
       - key: DATABASE_URL
         value: sqlite:///./scamnex.db
       - key: CORS_ORIGINS
-        sync: false
+        value: https://frontend-pi-tan-47.vercel.app,https://localhost,scamnex://app
       - key: URLHAUS_API_URL
         value: https://urlhaus-api.abuse.ch/v1
-      - key: PHISHTANK_API_KEY
-        sync: false
