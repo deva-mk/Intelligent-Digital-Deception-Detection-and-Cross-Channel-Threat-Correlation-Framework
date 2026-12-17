@@ -1,4 +1,4 @@
-/* SmartPlate Video-Inspired Ember-Orange & Crisp Intelligence Motion (150ms-250ms) */
+/* Cyber Carbon & Electric Emerald Motion (150ms-250ms) */
 
 html {
   scroll-behavior: smooth;
@@ -38,9 +38,9 @@ html {
   left: var(--ripple-x, 50%);
   width: 12px;
   height: 12px;
-  border: 1px solid rgba(252, 128, 25, .4);
+  border: 1px solid rgba(0, 230, 118, .45);
   border-radius: 50%;
-  background: rgba(252, 128, 25, .2);
+  background: rgba(0, 200, 83, .22);
   content: "";
   pointer-events: none;
   transform: translate(-50%, -50%) scale(0);
@@ -52,7 +52,7 @@ html {
   z-index: 1;
 }
 
-/* Hover Border Glow in Amber-Orange */
+/* Hover Border Glow in Vibrant Mint */
 .metric-card,
 .panel,
 .campaign-card,
@@ -70,7 +70,8 @@ html {
 .campaign-card:hover,
 .brand-card:hover,
 .source-card:hover {
-  border-color: rgba(252, 128, 25, 0.45);
+  border-color: rgba(0, 200, 83, 0.52);
+  box-shadow: 0 0 22px rgba(0, 200, 83, 0.12);
 }
 
 /* Scroll-Triggered Telemetry Reveals (translateY(8px) over 200ms) */
@@ -93,14 +94,14 @@ html {
   transform: translateY(0);
 }
 
-/* Radar Sonar Pulse strictly on Critical (#EF4444) active indicators */
+/* Radar Sonar Pulse strictly on Critical (#FF3B30) active indicators */
 .status-badge.critical::after,
 .status-badge.known-malicious::after {
   content: "";
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #EF4444;
+  background: #FF3B30;
   margin-left: 2px;
   animation: radar-sonar 2s ease-out infinite;
 }
@@ -146,13 +147,13 @@ tbody tr.fresh-row {
 }
 
 @keyframes radar-sonar {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
-  75% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7); }
+  75% { box-shadow: 0 0 0 7px rgba(255, 59, 48, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
 }
 
 @keyframes live-row-flash {
-  0% { background-color: rgba(252, 128, 25, 0.16); }
+  0% { background-color: rgba(0, 230, 118, 0.16); }
   100% { background-color: transparent; }
 }
 

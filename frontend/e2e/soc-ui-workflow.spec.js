@@ -17,15 +17,15 @@ test('SOC dark UI: dashboard telemetry, explainable risk analysis, correlation, 
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 
-  // Verify SmartPlate-inspired Crisp Light theme (#F6F7FB -> rgb(246, 247, 251)) is active
+  // Verify Carbon Black Dark theme (#080B0A -> rgb(8, 11, 10)) is default
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  expect(bg).toBe('rgb(246, 247, 251)')
+  expect(bg).toBe('rgb(8, 11, 10)')
 
-  // Verify Obsidian Dark mode toggle (#0D1016 -> rgb(13, 16, 22)) and switch back
-  await page.getByLabel('Switch to Obsidian Dark mode').click()
-  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  expect(darkBg).toBe('rgb(13, 16, 22)')
+  // Verify Crisp Light mode toggle (#F6F7FB -> rgb(246, 247, 251)) and switch back
   await page.getByLabel('Switch to Crisp Light mode').click()
+  const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(lightBg).toBe('rgb(246, 247, 251)')
+  await page.getByLabel('Switch to Carbon Dark mode').click()
 
   // Submit Tamil-English + Brand lookalike phishing submission
   await page.goto('/analysis')

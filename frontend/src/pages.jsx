@@ -125,21 +125,21 @@ export function LoginPage() {
         <svg className="login-streak" viewBox="0 0 900 700" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="emberRibbon" x1="0%" y1="65%" x2="100%" y2="30%">
-              <stop offset="0%" stopColor="#FC8019" stopOpacity="0" />
-              <stop offset="35%" stopColor="#FC8019" stopOpacity="0.85" />
-              <stop offset="70%" stopColor="#FFB347" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="#FC8019" stopOpacity="0" />
+              <stop offset="0%" stopColor="#00E676" stopOpacity="0" />
+              <stop offset="35%" stopColor="#00E676" stopOpacity="0.85" />
+              <stop offset="70%" stopColor="#00C853" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#00E676" stopOpacity="0" />
             </linearGradient>
           </defs>
           <path className="ribbon-glow" d="M -40 500 C 210 420, 420 260, 940 310" fill="none" stroke="url(#emberRibbon)" strokeWidth="4" />
           <path className="ribbon-glow" d="M -40 535 C 240 465, 470 305, 940 335" fill="none" stroke="url(#emberRibbon)" strokeWidth="1.8" opacity="0.6" />
-          <circle className="spark" cx="190" cy="430" r="2.2" fill="#FFB347" />
-          <circle className="spark" cx="315" cy="365" r="1.8" fill="#FC8019" />
-          <circle className="spark" cx="465" cy="305" r="2.6" fill="#FFD180" />
-          <circle className="spark" cx="620" cy="285" r="1.9" fill="#FC8019" />
-          <circle className="spark" cx="760" cy="315" r="2.4" fill="#FFB347" />
-          <circle className="spark" cx="270" cy="215" r="1.5" fill="#FC8019" />
-          <circle className="spark" cx="550" cy="445" r="1.7" fill="#FFB347" />
+          <circle className="spark" cx="190" cy="430" r="2.2" fill="#69F0AE" />
+          <circle className="spark" cx="315" cy="365" r="1.8" fill="#00E676" />
+          <circle className="spark" cx="465" cy="305" r="2.6" fill="#00C853" />
+          <circle className="spark" cx="620" cy="285" r="1.9" fill="#00E676" />
+          <circle className="spark" cx="760" cy="315" r="2.4" fill="#69F0AE" />
+          <circle className="spark" cx="270" cy="215" r="1.5" fill="#00E676" />
+          <circle className="spark" cx="550" cy="445" r="1.7" fill="#00C853" />
         </svg>
         <div className="login-brand"><ShieldCheck size={28} /><b>SCAMNEX</b></div>
         <div>
@@ -384,12 +384,12 @@ export function Dashboard() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Signature Orange baseline + semantic threat colors (matching SmartPlate video theme)
+  // Electric Emerald baseline + high-contrast threat colors
   const pieColors = {
-    'Suspicious': '#FC8019',
-    'Known malicious': '#EF4444',
-    'Likely legitimate': '#10B981',
-    'Insufficient evidence': '#FDBA74',
+    'Suspicious': '#F59E0B',
+    'Known malicious': '#FF3B30',
+    'Likely legitimate': '#00E676',
+    'Insufficient evidence': '#69F0AE',
   }
   const distribution = (data?.threat_distribution || []).filter(item => item.value > 0)
   const urgentCount = (data?.critical_incidents ?? 0) + (data?.awaiting_review ?? 0)
@@ -449,19 +449,19 @@ export function Dashboard() {
 
       <div className="dashboard-grid">
         <section className="panel chart-panel">
-          <div className="panel-head"><div><span>Threat trends</span><small>Baseline traffic (cyan/blue) vs threat spikes (crimson)</small></div></div>
+          <div className="panel-head"><div><span>Threat trends</span><small>Baseline traffic (emerald) vs threat spikes (alert red)</small></div></div>
           <div className="chart-wrap">
             {loading && !data ? <SkeletonBlock rows={4} /> : data?.threat_trends?.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.threat_trends} syncId="soc-trends">
-                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" />
-                  <XAxis dataKey="date" stroke="#64748B" fontSize={11} />
-                  <YAxis allowDecimals={false} stroke="#64748B" fontSize={11} />
-                  <Tooltip cursor={{ stroke: '#FC8019', strokeWidth: 1, strokeDasharray: '4 4' }} />
+                  <CartesianGrid stroke="rgba(163, 191, 176, 0.16)" strokeDasharray="4 4" />
+                  <XAxis dataKey="date" stroke="#6C897B" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#6C897B" fontSize={11} />
+                  <Tooltip cursor={{ stroke: '#00E676', strokeWidth: 1, strokeDasharray: '4 4' }} />
                   <Legend />
-                  <Line type="monotone" dataKey="total" name="Baseline Total" stroke="#FC8019" strokeWidth={2.5} dot={{ r: 3 }} />
-                  <Area type="monotone" dataKey="safe" name="Safe" stroke="#10B981" fill="#10B981" fillOpacity={0.14} strokeWidth={2} />
-                  <Area type="monotone" dataKey="threats" name="Threat Spikes" stroke="#EF4444" fill="#EF4444" fillOpacity={0.20} strokeWidth={2} />
+                  <Line type="monotone" dataKey="total" name="Baseline Total" stroke="#00E676" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Area type="monotone" dataKey="safe" name="Safe" stroke="#00C853" fill="#00C853" fillOpacity={0.14} strokeWidth={2} />
+                  <Area type="monotone" dataKey="threats" name="Threat Spikes" stroke="#FF3B30" fill="#FF3B30" fillOpacity={0.22} strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : <div className="chart-empty">Submit investigations to populate threat trend telemetry.</div>}
@@ -493,13 +493,13 @@ export function Dashboard() {
             {loading && !data ? <SkeletonBlock rows={4} /> : data?.cross_channel_activity?.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.cross_channel_activity}>
-                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" />
-                  <XAxis dataKey="channel" stroke="#64748B" fontSize={11} />
-                  <YAxis allowDecimals={false} stroke="#64748B" fontSize={11} />
-                  <Tooltip cursor={{ fill: 'rgba(252, 128, 25, 0.08)' }} />
+                  <CartesianGrid stroke="rgba(163, 191, 176, 0.16)" strokeDasharray="4 4" />
+                  <XAxis dataKey="channel" stroke="#6C897B" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#6C897B" fontSize={11} />
+                  <Tooltip cursor={{ fill: 'rgba(0, 230, 118, 0.08)' }} />
                   <Legend />
-                  <Bar dataKey="count" name="Baseline Total" fill="#FC8019" radius={[5, 5, 0, 0]} />
-                  <Bar dataKey="threats" name="Threats" fill="#EF4444" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="count" name="Baseline Total" fill="#00E676" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="threats" name="Threats" fill="#FF3B30" radius={[5, 5, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <div className="chart-empty">No channel activity recorded yet.</div>}
@@ -1125,9 +1125,9 @@ export function GraphPage() {
       return undefined
     }
     const isDark = document.documentElement.dataset.theme === 'dark'
-    const labelColor = isDark ? '#F8FAFC' : '#181B22'
-    const edgeBg = isDark ? '#0D1016' : '#F6F7FB'
-    const nodeFill = isDark ? '#151922' : '#FFFFFF'
+    const labelColor = isDark ? '#F0FDF4' : '#0F1713'
+    const edgeBg = isDark ? '#080B0A' : '#F6F7FB'
+    const nodeFill = isDark ? '#111715' : '#FFFFFF'
     const cy = cytoscape({
       container: containerRef.current,
       elements: filteredElements,
@@ -1144,16 +1144,16 @@ export function GraphPage() {
             'width': '34px',
             'height': '34px',
             'border-width': '2px',
-            'border-color': '#FC8019',
+            'border-color': '#00E676',
           },
         },
         {
           selector: 'node[type="Campaign"]',
-          style: { 'background-color': '#FFF7ED', 'border-color': '#FC8019', 'shape': 'diamond', 'width': '46px', 'height': '46px' },
+          style: { 'background-color': isDark ? '#0B291B' : '#ECFDF5', 'border-color': '#00E676', 'shape': 'diamond', 'width': '46px', 'height': '46px' },
         },
         {
           selector: 'node[risk_category="Critical"]',
-          style: { 'background-color': isDark ? '#450A0A' : '#FEE2E2', 'border-color': '#EF4444' },
+          style: { 'background-color': isDark ? '#3B0D0C' : '#FEE2E2', 'border-color': '#FF3B30' },
         },
         {
           selector: 'node[risk_category="High"]',
@@ -1177,18 +1177,18 @@ export function GraphPage() {
         },
         {
           selector: 'node[type="URL"], node[type="Domain"]',
-          style: { 'background-color': isDark ? '#2A1809' : '#FFF7ED', 'border-color': '#FC8019' },
+          style: { 'background-color': isDark ? '#0D261A' : '#ECFDF5', 'border-color': '#00E676' },
         },
         {
           selector: 'node:selected',
-          style: { 'border-width': '4px', 'border-color': '#FC8019' },
+          style: { 'border-width': '4px', 'border-color': '#00E676' },
         },
         {
           selector: 'edge',
           style: {
             'width': '1.8',
-            'line-color': isDark ? '#334155' : '#CBD5E1',
-            'target-arrow-color': '#FC8019',
+            'line-color': isDark ? '#253830' : '#CBD5E1',
+            'target-arrow-color': '#00E676',
             'target-arrow-shape': 'triangle',
             'curve-style': 'bezier',
             'label': 'data(label)',
@@ -1254,14 +1254,14 @@ export function GraphPage() {
       </div>
 
       <div className="graph-legend" aria-label="Graph entity and risk legend">
-        <span className="legend-item"><i className="legend-dot diamond" style={{ borderColor: '#FC8019', background: '#FFF7ED' }} />Campaign</span>
-        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#EF4444', background: '#FEE2E2' }} />Critical</span>
-        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#F97316', background: '#FFEDD5' }} />High</span>
-        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#EAB308', background: '#FEF3C7' }} />Medium</span>
-        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#10B981', background: '#D1FAE5' }} />Low / Safe</span>
-        <span className="legend-item"><i className="legend-dot hex" style={{ borderColor: '#F59E0B', background: '#FEF3C7' }} />Brand</span>
-        <span className="legend-item"><i className="legend-dot square" style={{ borderColor: '#3B82F6', background: '#E2E8F0' }} />IP</span>
-        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#FC8019', background: '#FFF7ED' }} />URL / Domain</span>
+        <span className="legend-item"><i className="legend-dot diamond" style={{ borderColor: '#00E676', background: '#0B291B' }} />Campaign</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#FF3B30', background: '#3B0D0C' }} />Critical</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#F97316', background: '#431407' }} />High</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#EAB308', background: '#422006' }} />Medium</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#00C853', background: '#064E3B' }} />Low / Safe</span>
+        <span className="legend-item"><i className="legend-dot hex" style={{ borderColor: '#F59E0B', background: '#422006' }} />Brand</span>
+        <span className="legend-item"><i className="legend-dot square" style={{ borderColor: '#3B82F6', background: '#1E293B' }} />IP</span>
+        <span className="legend-item"><i className="legend-dot" style={{ borderColor: '#00E676', background: '#0D261A' }} />URL / Domain</span>
       </div>
 
       <div className="graph-layout">
@@ -1348,13 +1348,13 @@ export function TimelinePage() {
           {rows.length ? (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} syncId="soc-trends">
-                <CartesianGrid stroke="#E2E8F0" strokeDasharray="4 4" />
-                <XAxis dataKey="date" stroke="#64748B" />
-                <YAxis allowDecimals={false} stroke="#64748B" />
-                <Tooltip cursor={{ fill: 'rgba(252, 128, 25, 0.08)' }} />
+                <CartesianGrid stroke="rgba(163, 191, 176, 0.16)" strokeDasharray="4 4" />
+                <XAxis dataKey="date" stroke="#6C897B" />
+                <YAxis allowDecimals={false} stroke="#6C897B" />
+                <Tooltip cursor={{ fill: 'rgba(0, 230, 118, 0.08)' }} />
                 <Legend />
-                <Bar dataKey="new_domains" fill="#FC8019" name="New domains" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="active_domains" fill="#FDBA74" name="Active domains" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="new_domains" fill="#00E676" name="New domains" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="active_domains" fill="#00C853" name="Active domains" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : <div className="chart-empty">Submit URL or message analyses containing domains to populate the timeline.</div>}

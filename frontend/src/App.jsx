@@ -110,8 +110,8 @@ function Shell({ children, theme, toggleTheme }) {
             <button
               type="button"
               className="icon-btn"
-              title={theme === 'light' ? 'Switch to Obsidian Dark mode' : 'Switch to Crisp Light mode'}
-              aria-label={theme === 'light' ? 'Switch to Obsidian Dark mode' : 'Switch to Crisp Light mode'}
+              title={theme === 'light' ? 'Switch to Carbon Dark mode' : 'Switch to Crisp Light mode'}
+              aria-label={theme === 'light' ? 'Switch to Carbon Dark mode' : 'Switch to Crisp Light mode'}
               onClick={toggleTheme}
             >
               {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
@@ -222,7 +222,7 @@ function MotionStage({ children }) {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem('scamnex_theme') || 'light')
+  const [theme, setTheme] = useState(() => localStorage.getItem('scamnex_theme') || 'dark')
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
